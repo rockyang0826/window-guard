@@ -1,5 +1,14 @@
 # 預先製作遊戲音效：等一下（喊停）、抓到了、欸（喊錯）、後日談翻頁
-# 「等一下！」「抓到了！」「欸？」會疊上台灣中文人聲：重擊先出、人聲緊接。
+#
+# 設計方向（「把音樂抽掉」）：
+#   注意力是靠安靜來的，不是靠音量。喊停的瞬間，遊戲會把背景音樂和雨聲壓下去
+#   （`index.html` 裡的 duckMus），所以這裡的音效可以很輕，人聲也幾乎不必加工。
+#   音效本身也不再用銅管刺擊之類的戲劇音：
+#     等一下！ 只有一記 52 Hz 的低頻悶響（完全沒有高頻，所以不可能尖銳）
+#     抓到了！ 用背景音樂同一台鋼琴，彈 C 大調五聲音階上行三音
+#     欸？     同一台鋼琴，兩音下行，像鬆開踏板的洩氣感
+#   背景音樂是 66 BPM 的爵士抒情鋼琴（C 大調／A 小調），所以音效用同樣的音色與調性才不會打架。
+#
 # 人聲用 edge-tts 取得微軟台灣中文神經語音（和 Azure 同一組聲音，不需要金鑰），
 # 抓下來存在 tools/voice/，之後重跑就不必連網；遊戲執行時不合成語音。
 #
@@ -7,9 +16,9 @@
 #   pip install numpy edge-tts        （另需 ffmpeg，可用環境變數 FFMPEG 指定路徑）
 #   python tools/make_sfx.py                      產生 tools/build/*.wav 與 *.mp3
 #   python tools/make_sfx.py --embed              順便把 base64 寫回 index.html 的 SFXB
-#   python tools/make_sfx.py --voice zh-TW-HsiaoChenNeural --embed    換成女聲
+#   python tools/make_sfx.py --voice zh-TW-YunJheNeural --embed        換成男聲
 #   python tools/make_sfx.py --refresh-voice      重新向 edge-tts 要語音（覆蓋快取）
-#   python tools/make_sfx.py --no-voice           只做合成音效，不連網、不疊人聲
+#   python tools/make_sfx.py --no-voice           只做音效，不連網、不疊人聲
 import base64, os, pathlib, re, shutil, subprocess, sys, wave
 import numpy as np
 
@@ -30,28 +39,23 @@ if '--voice' in args:
     VOICE = args[args.index('--voice') + 1]
 
 # 台詞與語氣（rate 語速、volume 音量、pitch 音高）
-# delay：人聲比音效晚幾秒進場　gain：人聲音量　duck：人聲出聲時音效壓低到幾成
+# delay：人聲比音效晚幾秒進場　sfx：音效在這段混音裡的比重　gain：人聲比重
 # pitch 一律不動：神經語音被移調之後會有金屬感，聽起來很假。要更急只調 rate。
 LINES = {
-    'stop':  dict(text='等一下！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.12, gain=1.00, duck=0.15),
-    'catch': dict(text='抓到了！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.10, gain=0.95, duck=0.18),
-    'oops':  dict(text='欸？',      rate='+0%',  volume='+10%', pitch='+0Hz', delay=0.08, gain=1.00, duck=0.15),
+    'stop':  dict(text='等一下！', rate='+10%', volume='+10%', pitch='+0Hz', delay=0.14, sfx=0.75, gain=0.90),
+    'catch': dict(text='抓到了！', rate='+10%', volume='+10%', pitch='+0Hz', delay=0.12, sfx=0.42, gain=0.80),
+    'oops':  dict(text='欸？',     rate='+0%',  volume='+10%', pitch='+0Hz', delay=0.10, sfx=0.38, gain=0.75),
 }
 
-# 人聲加工的強度。神經語音本身已經夠自然，加工太重反而會變得又扁又假，
-# 所以目前只做很輕的修飾；數字調大就會越來越像擴音器喊出來的。
-EQ_LOCUT = 120      # 砍掉這個赫茲以下的低頻（去掉隆隆聲）
-EQ_HI = 0.25        # 中高頻補多少（0 = 完全不補）
-CMP_THR, CMP_RATIO = 0.35, 3.0   # 壓縮門檻與比例（門檻越低、比例越大就壓得越扁）
-SLAP_MS, SLAP_G = 0, 0.0         # 短回音的延遲毫秒與音量（0 = 不加）
-REV_SEC, REV_MIX = 0.35, 0.10    # 殘響長度與比重
-BED = 0.70          # 音效在混音裡的基本音量（人聲是主角，音效只是襯底）
+# 人聲加工：幾乎不做。音樂會讓路，人聲不必跟任何東西搶音量，
+# 加了壓縮和短回音只會讓它變成罐頭廣播聲（之前就是這樣才聽起來怪）。
+VOICE_LOCUT = 90        # 只砍掉這個赫茲以下的隆隆聲
+VOICE_ROOM = 0.12       # 窗口這個小空間的殘響比重
 
 def ffmpeg_bin():
     """找 ffmpeg：環境變數 FFMPEG → PATH → 幾個常見安裝位置"""
-    cand = [os.environ.get('FFMPEG'), shutil.which('ffmpeg'),
-            r'D:\tools\ffmpeg\bin\ffmpeg.exe', r'C:\ffmpeg\bin\ffmpeg.exe', '/usr/bin/ffmpeg']
-    for c in cand:
+    for c in [os.environ.get('FFMPEG'), shutil.which('ffmpeg'),
+              r'D:\tools\ffmpeg\bin\ffmpeg.exe', r'C:\ffmpeg\bin\ffmpeg.exe', '/usr/bin/ffmpeg']:
         if c and pathlib.Path(c).exists():
             return c
     sys.exit('找不到 ffmpeg，請安裝或用環境變數 FFMPEG 指定 ffmpeg.exe 的完整路徑')
@@ -61,22 +65,19 @@ FF = ffmpeg_bin()
 def env(n, a=0.005, d=0.3):
     t = np.arange(n) / SR; return np.minimum(1, t / a) * np.exp(-t / d)
 
-def tone(f, dur, typ='saw', det=0.0):
-    t = np.arange(int(SR * dur)) / SR
-    ph = 2 * np.pi * f * t * (1 + det)
-    if typ == 'sine': return np.sin(ph)
+def tone(f, dur, typ='sine'):
+    t = np.arange(int(SR * dur)) / SR; ph = 2 * np.pi * f * t
     if typ == 'tri': return 2 / np.pi * np.arcsin(np.sin(ph))
-    # 加法鋸齒波（限制泛音避免刺耳）
-    s = np.zeros_like(t)
-    for k in range(1, 14):
-        if f * k > 9000: break
-        s += np.sin(ph * k) / k
-    return s * 0.6
+    return np.sin(ph)
 
 def lowpass(x, fc):
     a = np.exp(-2 * np.pi * fc / SR); y = np.zeros_like(x); p = 0.0
     for i, v in enumerate(x): p = (1 - a) * v + a * p; y[i] = p
     return y
+
+def lp2(x, fc):
+    """兩段串聯：斜率更陡，高頻收得更乾淨"""
+    return lowpass(lowpass(x, fc), fc)
 
 def reverb(x, sec=1.2, mix=.28):
     n = int(SR * sec); ir = np.random.randn(n) * np.exp(-np.arange(n) / SR * 4.5); ir /= np.abs(ir).sum() / 6
@@ -86,9 +87,24 @@ def norm(x, peak=0.89):
     m = np.max(np.abs(x))
     return x if m < 1e-9 else x / m * peak
 
+def add(*xs):
+    """把長度不同的幾段聲音疊起來"""
+    n = max(len(x) for x in xs); out = np.zeros(n)
+    for x in xs: out[:len(x)] += x
+    return out
+
+def tail_trim(x, thr=0.002, fade=0.05):
+    """切掉尾巴聽不到的殘響（鋼琴加殘響尾巴很長，留著只是讓檔案變大）"""
+    a = np.abs(x); idx = np.where(a > a.max() * thr)[0]
+    if len(idx) == 0: return x
+    e = min(len(x), idx[-1] + int(SR * fade))
+    y = x[:e].copy(); f = int(SR * fade)
+    if f and len(y) > f: y[-f:] *= np.linspace(1, 0, f)
+    return y
+
 def save(name, x):
     """輸出 tools/build/<name>.wav 與 .mp3（單聲道 80 kbps），回傳 mp3 位元組"""
-    x = norm(x)
+    x = norm(tail_trim(x))
     wav = BUILD / (name + '.wav'); mp3 = BUILD / (name + '.mp3')
     with wave.open(str(wav), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
@@ -97,11 +113,33 @@ def save(name, x):
                     '-ac', '1', '-ar', '44100', '-b:a', '80k', str(mp3)], check=True)
     return mp3.read_bytes()
 
+# ── 遊戲背景音樂的鋼琴音色（和 index.html 的 piano() 同一組泛音與包絡）──
+PARTIALS = [(1.0, 'tri', 1.0), (2.0, 'sine', .32), (3.0, 'sine', .1), (4.01, 'sine', .04)]
+
+def piano(m, v, dur):
+    """m 是 MIDI 音高。6 毫秒起音、0.4 秒掉到三成，之後慢慢消失"""
+    f = 440 * 2 ** ((m - 69) / 12); n = int(SR * dur); t = np.arange(n) / SR
+    g = np.empty(n); a = int(SR * .006); b = int(SR * .4)
+    g[:a] = np.linspace(0, v, a)
+    g[a:b] = v * 0.32 ** ((t[a:b] - .006) / (.4 - .006))
+    g[b:] = v * 0.32 * (0.0001 / 0.32) ** ((t[b:] - .4) / max(dur - .4, 1e-6))
+    out = np.zeros(n)
+    for h, ty, amp in PARTIALS:
+        out += tone(f * h, dur, ty)[:n] * amp
+    return out * g
+
+def thump(f0=52, dur=1.3, amp=1.0):
+    """只有低頻的一記悶響。完全沒有高頻，所以不可能尖銳"""
+    n = int(SR * dur); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * (f0 + 45 * np.exp(-t * 16)) * t) * np.exp(-t * 5.5)
+    x += lp2(np.random.randn(n), 180) * np.exp(-t * 20) * 0.5
+    return lp2(x, 220) * amp
+
 # ── 人聲 ──────────────────────────────────────────────────────────────
 def tts(key, cfg):
-    """向 edge-tts 要一段語音，存成 tools/voice/<key>_<語音>.mp3（已存在就直接用）"""
+    """向 edge-tts 要一段語音，存成 tools/voice/（已存在就直接用）"""
     # 檔名帶上台詞與語氣參數，改了台詞或語速音高才不會沿用舊的快取
-    word = re.sub(r'[^0-9A-Za-z\u4e00-\u9fff]', '', cfg['text'])      # 去掉標點，只留字
+    word = re.sub(r'[^0-9A-Za-z\u4e00-\u9fff]', '', cfg['text'])
     tag = (cfg['rate'] + cfg['volume'] + cfg['pitch']).replace('%', '').replace('+', '')
     out = VOICE_DIR / f'{key}_{VOICE}_{word}_{tag}.mp3'
     if out.exists() and out.stat().st_size > 0 and not REFRESH:
@@ -115,7 +153,7 @@ def tts(key, cfg):
             print(f'  {key} 第 {attempt + 1} 次失敗：{e}')
         if out.exists() and out.stat().st_size > 0:
             return out
-    sys.exit(f'{key} 的語音抓不下來，請確認網路；或用 --no-voice 先只做合成音效')
+    sys.exit(f'{key} 的語音抓不下來，請確認網路；或用 --no-voice 先只做音效')
 
 def load_audio(path):
     """用 ffmpeg 解成 44100 Hz 單聲道浮點陣列"""
@@ -125,88 +163,45 @@ def load_audio(path):
 
 def trim(x, thr=0.02, pad=0.01):
     """切掉頭尾的靜音（edge-tts 前後會留一大段空白）"""
-    a = np.abs(x); lim = a.max() * thr
-    idx = np.where(a > lim)[0]
+    a = np.abs(x); idx = np.where(a > a.max() * thr)[0]
     if len(idx) == 0: return x
-    s = max(0, idx[0] - int(SR * pad)); e = min(len(x), idx[-1] + int(SR * pad))
-    return x[s:e]
+    return x[max(0, idx[0] - int(SR * pad)):min(len(x), idx[-1] + int(SR * pad))]
 
-def presence(x):
-    """砍掉低頻隆隆聲、補一點中高頻，讓人聲穿得過重擊"""
-    return (x - lowpass(x, EQ_LOCUT)) + EQ_HI * (x - lowpass(x, 2500))
-
-def compress(x, thr=CMP_THR, ratio=CMP_RATIO, att=0.004, rel=0.12):
-    """峰值壓縮：音量壓平、尾音推上來，聽起來像用力喊出口"""
-    aa = np.exp(-1 / (SR * att)); ar = np.exp(-1 / (SR * rel))
-    a = np.abs(x); g = np.empty_like(x); p = 0.0
-    for i, v in enumerate(a):
-        co = aa if v > p else ar
-        p = (1 - co) * v + co * p
-        g[i] = 1.0 if p <= thr else (thr + (p - thr) / ratio) / p
-    return x * g
-
-def slap(x, ms=SLAP_MS, g=SLAP_G):
-    """單次短回音，像在窗口前喊出來的空間感；ms 設 0 就不加"""
-    if ms <= 0 or g <= 0: return x
-    d = int(SR * ms / 1000); y = np.zeros(len(x) + d); y[:len(x)] += x; y[d:] += x * g; return y
-
-def shout(path, gain=1.0):
+def speak(path, gain):
     x = trim(load_audio(path))
-    x = norm(presence(x), 1.0)
-    x = compress(x)
-    x = reverb(slap(x), REV_SEC, REV_MIX)
-    x = norm(x, gain)
+    x = x - lowpass(x, VOICE_LOCUT)
+    x = norm(reverb(x, 1.1, VOICE_ROOM), gain)
     f = int(SR * 0.005); x[:f] *= np.linspace(0, 1, f)      # 淡入避免爆音
     return x
 
-def speech_span(v, thr=0.10):
-    """找出人聲真正發聲的起訖（用 20 毫秒一格的 RMS 判斷）"""
-    h = int(SR * 0.02); n = len(v) // h
-    r = np.array([np.sqrt((v[i * h:(i + 1) * h] ** 2).mean()) for i in range(n)])
-    idx = np.where(r > r.max() * thr)[0]
-    return (idx[0] * h, (idx[-1] + 1) * h) if len(idx) else (0, len(v))
-
-def layer(base, voice, delay, duck=0.20):
-    """重擊先出、人聲緊接；人聲出聲那段把音效壓得很低（側鏈），不要蓋到字句。
-    壓低是從人聲進場前 30 毫秒才開始，所以重擊最前面那一下的衝擊力還留著。"""
+def layer(base, voice, delay, sfx_level):
+    """音效只是鋪底、人聲是主角。讓音樂退開的部分由遊戲負責（duckMus）"""
     d = int(SR * delay); n = max(len(base), d + len(voice))
-    b = np.zeros(n); b[:len(base)] = base * BED
-    s, e = speech_span(voice); s += d; e = min(n, e + d)
-    g = np.ones(n); g[s:e] = duck                      # 壓低的區間只涵蓋人聲，不含殘響尾巴
-    r = int(SR * 0.03)                                 # 兩端各 30 毫秒斜坡，避免音量跳動
-    if s > r: g[s - r:s] = np.linspace(1, duck, r)
-    if e + r <= n: g[e:e + r] = np.linspace(duck, 1, r)
-    out = b * g; out[d:d + len(voice)] += voice
+    out = np.zeros(n); out[:len(base)] += base * sfx_level
+    out[d:d + len(voice)] += voice
     return out
 
-# ── 合成音效 ──────────────────────────────────────────────────────────
+# ── 音效 ──────────────────────────────────────────────────────────────
 np.random.seed(7)  # 固定亂數，重跑結果一樣
 hits = {}
 
-# 1) 等一下！：低頻重擊＋噪音爆裂＋不和諧銅管刺擊
-D = 1.1; n = int(SR * D); t = np.arange(n) / SR
-boom = np.sin(2 * np.pi * (55 + 90 * np.exp(-t * 18)) * t) * np.exp(-t * 5) * 1.2
-crack = lowpass(np.random.randn(n), 3500) * np.exp(-t * 28) * 1.4
-stab = sum(tone(f, D, 'saw', d) for f, d in [(196, 0), (233.1, .003), (293.7, -.002), (370, .004), (392, 0)])
-stab = lowpass(stab, 2600) * env(n, .004, .22) * 0.55
-hits['stop'] = reverb(boom + crack + stab, 1.0, .25)
+# 1) 等一下！：一記低頻悶響。音樂與雨聲同時被壓掉，安靜本身就是最強的「停」
+hits['stop'] = thump(52, 1.3, 1.0)
 
-# 2) 抓到了！：上行琶音＋明亮和弦
-D = 1.2; n = int(SR * D); out = np.zeros(n)
-for i, f in enumerate([523.3, 659.3, 784, 1046.5]):
-    s = int(SR * i * 0.07); m = n - s; seg = tone(f, m / SR, 'tri')[:m]; seg = seg * env(len(seg), .003, .35)
-    out[s:s + len(seg)] += seg * 0.5
-ch = sum(tone(f, D, 'saw')[:n] for f in [523.3, 659.3, 784, 1046.5])
-out += lowpass(ch, 4000) * env(n, .01, .5) * 0.25
-out += lowpass(np.random.randn(n), 6000) * np.exp(-np.arange(n) / SR * 40) * 0.3
-hits['catch'] = reverb(out, 1.2, .3)
+# 2) 抓到了！：背景音樂同一台鋼琴，C 大調五聲音階上行三音（C5 D5 E5），加高八度的音樂盒疊音
+D = 2.2; n = int(SR * D); out = np.zeros(n)
+for i, m in enumerate([72, 74, 76]):
+    x = piano(m, .30, 1.9); s = int(SR * .085 * i); out[s:s + len(x)] += x[:n - s]
+    b = tone(440 * 2 ** ((m + 12 - 69) / 12), len(x) / SR) * np.exp(-np.arange(len(x)) / SR * 4.5) * .07
+    out[s:s + len(b)] += b[:n - s]
+hits['catch'] = reverb(lp2(out, 2800), 1.1, .30)
 
-# 3) 欸？：洩氣下滑音
-D = 0.9; n = int(SR * D); t = np.arange(n) / SR
-f = 330 * np.exp(-t * 1.4); ph = 2 * np.cumsum(np.pi * f / SR)
-wah = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)) * np.minimum(1, t / 0.02) * np.exp(-t * 2.2)
-wah *= 1 + 0.25 * np.sin(2 * np.pi * 7 * t)
-hits['oops'] = reverb(lowpass(wah, 2000), .6, .15)
+# 3) 欸？：同一台鋼琴，兩音下行（E4→C4）加一個低音，像鬆開踏板的洩氣感
+D = 2.0; n = int(SR * D); out = np.zeros(n)
+for i, m in enumerate([64, 60]):
+    x = piano(m, .26, 1.7); s = int(SR * .17 * i); out[s:s + len(x)] += x[:n - s]
+x = piano(45, .18, 1.9); out[:len(x)] += x[:n]
+hits['oops'] = reverb(lp2(out, 2000), 1.0, .28)
 
 # 4) 後日談：柔和鐘聲（沒有人聲）
 D = 1.6; n = int(SR * D); t = np.arange(n) / SR
@@ -221,9 +216,9 @@ for key in ['stop', 'catch', 'oops', 'chime']:
     if key in LINES and not NO_VOICE:
         cfg = LINES[key]
         print(f'{key}：取得人聲「{cfg["text"]}」（{VOICE}）')
-        v = shout(tts(key, cfg), cfg['gain'])
+        v = speak(tts(key, cfg), cfg['gain'])
         save(key + '_voice', v)                      # 單獨的人聲，方便試聽
-        mix = layer(mix, v, cfg['delay'], cfg['duck'])
+        mix = layer(mix, v, cfg['delay'], cfg['sfx'])
     mp3s[key] = save(key, mix)
     print(f'{key}：{len(mix) / SR:.2f} 秒，MP3 {len(mp3s[key]) / 1024:.1f} KB')
 

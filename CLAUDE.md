@@ -7,7 +7,7 @@
 - `index.html`：遊戲本體。HTML、CSS、JavaScript、嵌入的音效全在這一個檔案裡，**維持單檔**，不要拆成多個檔案，也不要加建置流程。
 - `tools/smoke_test.py`：自動試玩測試。每次改完都要跑。
 - `HANDOFF.md`：移交清單（現況、程式地圖、待辦、待確認事項）。
-- `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、欸、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。
+- `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、欸、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。**動音效前先讀 `HANDOFF.md` 的「聲音設計方向」**。
 - `tools/voice/`：TTS 抓下來的人聲原始檔（檔名帶語音與語氣參數），重跑不必連網，要保留。
 - `.nojekyll`：讓 GitHub Pages 直接提供檔案，不要刪。
 - 線上版：https://rockyang0826.github.io/window-guard/ （推送到 main 後約 1–2 分鐘生效）
@@ -26,6 +26,8 @@
 ## 文字與設計
 - 介面文字：台灣繁體中文、台灣慣用詞；時間 24 小時制；院內日期用民國年（例：115/12/01）。
 - 配色「冒險食堂」：主色 #C8553D、輔色 #F2D0A4、強調色 #588B8B、底色 #FFFDF8、文字 #2D2A26。輔色和底色只當色塊，不當文字顏色。
+- 聲音和配色一樣要同一個世界：背景音樂是溫暖的咖啡廳鋼琴，所以音效用同一台鋼琴、同一個調，
+  靠 `duckMus` 讓音樂退開來製造打斷感，**不要加銅管刺擊、噪音爆裂那類戲劇音效**。
 - 程式註解用中文。
 - 字型：DotGothic16（像素風標題）、Noto Sans TC（內文）。
 
