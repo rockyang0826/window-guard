@@ -465,11 +465,11 @@ const P0=(o)=>Object.assign({mood:'normal',smell:false,puff:false,clue:null,dose
 const DAYS=[
  {date:D(12,1),cases:[
   P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(11,30),dose:45,ans:'give',lines:'晚安～今天也麻煩你了！',ask:'昨天有來喝，今天精神不錯喔。',why:'三份文件一致、處方有效、今日未服藥，可以給藥。'}),
-  P0({name:'陳志豪',lk:'zhihao',birth:'78/11/23',no:'MMT-0102',valid:'116/01/15',last:D(11,30),ans:'give',lines:'嗨，跟平常一樣。',ask:'昨天下班有過來，沒什麼不舒服。',why:'資料一致、效期內、今日未服藥。'}),
-  P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'上次醫生說要回診……我忘了。先給我喝就好吧？',ask:'昨天有喝啊，回診的事我下禮拜去。',why:'處方 115/11/30 已過期，需醫師評估後開立新處方再給藥。'}),
-  P0({name:'張雅婷',lk:'fake',photo:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(11,30),ans:'deny',clue:'photo',rule:'R1',mood:'nervous',lines:'我是張雅婷啦，照片是以前拍的。',askRaw:1,ask:'……張、張雅婷。（停了一下才回答，眼神飄開）',why:'健保卡照片與本人明顯不同（種族、髮型、髮色都不一樣），請他自己說姓名時也明顯遲疑，無法確認是本人。'}),
-  P0({name:'黃建國',lk:'jianguo',birth:'73/09/30',no:'MMT-0140',valid:'116/02/01',last:D(12,1),today:'17:12 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'我還沒喝喔，真的。',ask:'剛剛？我……我剛剛才到啦。',why:'系統顯示今天 17:12 已服藥，不得重複給藥。'}),
-  P0({name:'吳美玲',lk:'meiling',cardName:'吳美芳',cardNo:'MMT-0418',birth:'82/06/11',no:'MMT-0391',valid:'115/12/25',last:D(11,30),ans:'deny',clue:'name',rule:'R2',lines:'欸？卡片怎麼了嗎？',ask:'啊……這張好像是我姊姊的卡？',why:'服藥卡姓名與個案編號屬於另一人，三方資料不一致，需拿回本人的卡並請個管師確認。'})
+  P0({name:'陳志豪',lk:'zhihao',birth:'78/11/23',no:'MMT-0102',valid:'116/01/15',last:D(11,30),ans:'give',lines:'等等……證件呢？我找一下……有了有了。',ask:'昨天下班有過來，沒什麼不舒服。',why:'資料一致、效期內、今日未服藥。'}),
+  P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'晚安，今天比較晚下班。',ask:'昨天有喝啊，回診的事我下禮拜去。',why:'處方 115/11/30 已過期，需醫師評估後開立新處方再給藥。'}),
+  P0({name:'張雅婷',lk:'fake',photo:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(11,30),ans:'deny',clue:'photo',rule:'R1',mood:'nervous',lines:'晚安，麻煩你了。',askRaw:1,ask:'……張、張雅婷。（停了一下才回答，眼神飄開）',why:'健保卡照片與本人明顯不同（種族、髮型、髮色都不一樣），請他自己說姓名時也明顯遲疑，無法確認是本人。'}),
+  P0({name:'黃建國',lk:'jianguo',birth:'73/09/30',no:'MMT-0140',valid:'116/02/01',last:D(12,1),today:'17:12 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天好冷喔。',ask:'剛剛？我……我剛剛才到啦。',why:'系統顯示今天 17:12 已服藥，不得重複給藥。'}),
+  P0({name:'吳美玲',lk:'meiling',cardName:'吳美芳',cardNo:'MMT-0418',birth:'82/06/11',no:'MMT-0391',valid:'115/12/25',last:D(11,30),ans:'deny',clue:'name',rule:'R2',lines:'晚安～今天人好多喔。',ask:'啊……這張好像是我姊姊的卡？',why:'服藥卡姓名與個案編號屬於另一人，三方資料不一致，需拿回本人的卡並請個管師確認。'})
  ]},
  {date:D(12,2),cases:[
   P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,1),dose:45,ans:'give',lines:'又見面了！外面雨好大。',ask:'昨天有來，晚上睡得很好。',why:'一切正常，可以給藥。'}),
@@ -479,16 +479,16 @@ const DAYS=[
   P0({name:'何柏宇',lk:'boyu',birth:'82/09/16',no:'MMT-0344',valid:'116/01/18',last:D(12,1),dose:60,ans:'give',lines:'（瞳孔看起來小小的）晚安，今天一樣。',askRaw:1,ask:'（馬上抬頭看你）我是何柏宇。昨天有來喝，今天精神還不錯，等等要去接小孩。',why:'瞳孔小是服用鴉片類藥物常見的現象，單一徵象不代表過量。他叫得醒、對答清楚、資料一致，可以給藥。'}),
   P0({name:'許雅雯',lk:'yawen',birth:'84/05/27',no:'MMT-0302',valid:'116/01/10',last:D(11,29),dose:40,ans:'give',lines:'這兩天加班沒來，今天一定要喝。',ask:'前天跟昨天都沒來，其他都還好。',why:'連續未服藥 2 天，未達 3 天門檻，資料一致，可以給藥（仍可提醒規律服藥）。'}),
   P0({name:'周俊宏',lk:'junhong',birth:'77/07/07',no:'MMT-0121',valid:'116/02/14',last:D(12,1),ans:'give',lines:'快點快點，我趕著去上大夜班。',ask:'昨天有喝啦，快點給我。',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'}),
-  P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',sysBirth:'81/02/05',no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'birth',rule:'R2',lines:'這是我的證件啊，怎麼了嗎？',ask:'證件就是我的啊，有什麼問題嗎？',why:'健保卡出生日期與系統不一致，無法確認身分，先不給藥，請個管師查明資料。'})
+  P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',sysBirth:'81/02/05',no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'birth',rule:'R2',lines:'你好，跟平常一樣。',ask:'證件就是我的啊，有什麼問題嗎？',why:'健保卡出生日期與系統不一致，無法確認身分，先不給藥，請個管師查明資料。'})
  ]},
  {date:D(12,3),cases:[
   P0({name:'陳秀蘭',lk:'xiulan',birth:'54/03/03',cardName:'李承恩',cardNo:'MMT-0233',sysName:'李承恩',no:'MMT-0233',valid:'116/01/31',last:D(12,2),ans:'deny',clue:'name',rule:'R9',lines:'我是承恩的媽媽，他今天加班走不開，我幫他拿回去喔。',ask:'他很乖的，你就讓我帶回去嘛。',why:'美沙冬須本人當面服用，家屬代領一律拒絕；可請個案本人前來或聯絡個管師。'}),
   P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,2),dose:45,ans:'give',lines:'今天可以帶回家喝嗎？明天要值早班……',ask:'昨天有來喝，只是明天真的很早。',why:'不同意攜回，但資料正確，可請她在窗口當面服用。'}),
   P0({name:'謝宗翰',lk:'zonghan',birth:'83/10/10',no:'MMT-0505',site:'他院：示範醫院',cross:'已核准（至 115/12/10）',valid:'116/01/08',last:D(12,2),dose:65,ans:'give',lines:'我在這附近工作，原本在別家醫院喝。',ask:'昨天在這裡喝過，個管師有幫我申請。',why:'他院個案，系統有跨區給藥核准，可以給藥。'}),
   P0({name:'曾雅琪',lk:'yaqi',birth:'87/02/22',no:'MMT-0517',site:'他院：示範醫院',cross:'無核准紀錄',valid:'116/01/12',last:D(12,2),dose:35,ans:'hold',clue:'cross',rule:'R10',lines:'我剛搬來桃園，可以在這裡喝嗎？',ask:'昨天在原本的醫院喝的，還沒問個管師。',why:'他院個案但系統沒有跨區給藥核准，應暫緩，聯絡原院所與醫師辦理。'}),
-  P0({name:'羅志偉',lk:'zhiwei',birth:'76/04/18',no:'MMT-0188',valid:'116/02/20',last:D(12,2),ans:'give',lines:'今天一樣，謝啦。',ask:'都好都好。',why:'資料一致、處方有效、今日未服藥，可以給藥。'}),
+  P0({name:'羅志偉',lk:'zhiwei',birth:'76/04/18',no:'MMT-0188',valid:'116/02/20',last:D(12,2),ans:'give',lines:'剛剛停車被開單，心情超差……先喝藥吧。',ask:'都好都好。',why:'資料一致、處方有效、今日未服藥，可以給藥。'}),
   P0({name:'江美華',lk:'meihua',birth:'72/11/05',no:'MMT-0091',valid:'116/01/25',last:D(12,2),dose:50,ans:'hold',smell:true,clue:'look',rule:'R5',lines:'（靠近窗口時聞到酒味）沒有啦，是漱口水的味道。',ask:'晚餐……配了兩杯而已。',why:'外表看不太出來，但有明顯酒味且承認飲酒，仍應暫緩並通報醫師。'}),
-  P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'回診還沒排到……可以先讓我帶兩天份回去嗎？',ask:'這兩天都沒喝到，好難受……醫生那邊還沒去。',why:'處方已過期，且不得攜回；應暫緩，請醫師評估開立。'}),
+  P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'最近比較忙……可以先讓我帶兩天份回去嗎？',ask:'這兩天都沒喝到，好難受……醫生那邊還沒去。',why:'處方已過期，且不得攜回；應暫緩，請醫師評估開立。'}),
   P0({name:'張雅婷',lk:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(12,2),ans:'give',lines:'聽說前天有人拿我的證件來？嚇死我了。',ask:'證件前幾天弄丟，昨天才找回來。',why:'這次照片與本人相符、資料一致，可以給藥。'})
  ]}
 ];
