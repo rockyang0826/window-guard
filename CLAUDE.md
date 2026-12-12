@@ -8,6 +8,10 @@
 - `tools/smoke_test.py`：自動試玩測試。每次改完都要跑。
 - `HANDOFF.md`：移交清單（現況、程式地圖、待辦、待確認事項）。
 - `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、欸、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。**動音效前先讀 `HANDOFF.md` 的「聲音設計方向」**。
+- `tools/make_portraits.py`：用本機 ComfyUI（StabilityMatrix，模型 waiIllustrious SDXL）生成病人立繪並嵌回遊戲。
+  先開 ComfyUI（指令在腳本開頭），`python tools/make_portraits.py` 只補還沒有圖的角色，`--embed` 寫回 `index.html`，`--sheet` 出總覽圖。
+  新角色要先加在 `LOOK`；表情不另外生成，由遊戲的 `moodOver` 疊加。冒用者（`fake`）和本人（`yating`）必須一眼分得出來。
+- `tools/portraits/`：生成好的立繪（每位一張 WebP），重新嵌入不必再跑模型，要保留。
 - `tools/voice/`：TTS 抓下來的人聲原始檔（檔名帶語音與語氣參數），重跑不必連網，要保留。
 - `.nojekyll`：讓 GitHub Pages 直接提供檔案，不要刪。
 - 線上版：https://rockyang0826.github.io/window-guard/ （推送到 main 後約 1–2 分鐘生效）

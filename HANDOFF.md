@@ -83,7 +83,8 @@
 | 區段／名稱 | 內容 |
 |---|---|
 | `啟動診斷` | 最前面的舊式語法小程式，主程式出錯時在畫面上顯示錯誤與裝置資訊 |
-| `charCanvas`、`paint`、`pixelize` | 角色以向量繪製，再像素化並加描邊；依 `外觀+表情` 快取 |
+| `PORTRAIT` 區塊（`WG_PORTRAIT`）、`PIMG`、`moodOver` | 生成的肖像資料、解碼後的圖、在肖像上疊表情（座標記在每張圖的資料裡） |
+| `charCanvas`、`paint`、`pixelize` | 取角色圖：有肖像用肖像＋`moodOver`，否則用向量繪製再像素化；依 `外觀+表情` 快取 |
 | `RULES`、`LOOK`、`DAYS` | 規則、角色外觀、三晚病例資料。`DAYS` 的 `V(甲,乙)` 是同一個位置可互換的病人；病例池新角色的外觀在 `Object.assign(LOOK,…)` |
 | `buildDay` | 每個位置抽一位、打亂順序，分配破綻與誘餌 |
 | `音效` 區段：`sfx`、`SFXB`、`playB`、`musicOn`、`duckMus` | 合成音效、預製音效、背景音樂、喊停時讓音樂退開 |
@@ -176,6 +177,9 @@
 ---
 
 ## 六、已知限制
-- 角色與場景全部以程式繪製（沒有圖檔），改外觀要改 `LOOK` 與 `paint`。
+- 病人立繪是本機 ComfyUI（waiIllustrious SDXL）生成的像素肖像，以 WebP base64 嵌在 `index.html` 的 `PORTRAIT` 區塊，32 張共約 214 KB，整頁約 424 KB。
+  每位只生成平常表情一張，其他 7 種表情由 `moodOver` 在圖上疊加；有鬍子、戴口罩的角色（王大明、蘇文彬、康永福、楊惠如）嘴巴不疊表情。
+  圖片讀不到時退回原本的程式繪製（`paint`）。場景、杯子、手、手搖飲仍是程式繪製。
+- 新增角色：先在 `LOOK` 加外觀，再開 ComfyUI 跑 `python tools/make_portraits.py`（只補沒有圖的）→ `--embed`。重跑沒有 ComfyUI 就不能生圖，但 `--embed` 不需要。
 - 預製音效是程式合成的；若太小聲或太突兀，先調 `index.html` 的 `duckMus` 深淺，再動 `tools/make_sfx.py`。
 - 背景音樂是即時合成，舊手機上可能偶爾斷續；必要時可改成預製的循環音檔。
