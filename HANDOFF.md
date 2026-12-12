@@ -92,9 +92,11 @@
 
 ### A. 語音：喊停時人聲喊出「等一下！」 — 115/12/12 做完
 - 改用 **edge-tts**（`pip install edge-tts`）取得微軟台灣中文神經語音：和 Azure 是同一組聲音，但**不需要金鑰**，所以沒有用到 Azure，也沒有金鑰要藏；BreezyVoice 沒有用上。
-- 目前嵌入男聲 `zh-TW-YunJheNeural`。換女聲：`python tools/make_sfx.py --voice zh-TW-HsiaoChenNeural --embed`。
-- 語音原始檔存在 `tools/voice/`（男女兩套都抓好了），重跑不必連網；遊戲執行時不合成語音。
-- 加工（都在 `tools/make_sfx.py`）：提高語速與音高 → 砍低頻補中高頻 → 峰值壓縮 → 短回音加殘響 → 疊上原本的音效。
+- 目前嵌入女聲 `zh-TW-HsiaoChenNeural`。換男聲：`python tools/make_sfx.py --voice zh-TW-YunJheNeural --embed`。
+- 語音原始檔存在 `tools/voice/`（檔名帶語音與語氣參數），重跑不必連網；遊戲執行時不合成語音。
+- 加工（都在 `tools/make_sfx.py`）：稍微加快語速 → 砍低頻、補一點中高頻 → 峰值壓縮 → 殘響 → 疊上原本的音效。
+- **音高一律不動**：神經語音被移調之後會有金屬感、聽起來很假。要更急只調 `rate`。
+- 加工也刻意放很輕（`EQ_HI`、`CMP_THR`、`CMP_RATIO`、`SLAP_MS`、`REV_MIX`）：壓太兇、回音加太多就會變成罐頭廣播聲。
 - 要微調就改 `LINES`：`delay` 人聲晚幾秒進場、`gain` 人聲音量、`duck` 人聲出聲時音效壓低到幾成。
 - 人聲都在大字動畫的 0.9 秒內講完，播放流程（`playB`、`cutIn`）沒有改。
 - 還沒做：真人試聽，男女聲擇一。
@@ -127,7 +129,8 @@
 3. 盤點題目前寫「照實登載盤虧並申報」；本院若有誤差容許範圍或固定通報流程，請提供。
 4. 後日談的病人後續是虛構情境，例如重複給藥送急診觀察；若覺得太重，需調整語氣。
 5. 課程 Google 表單網址（用於成績碼回收）。
-6. 喊停語音要男聲（`zh-TW-YunJheNeural`，目前嵌入的）還是女聲（`zh-TW-HsiaoChenNeural`）；兩套語音檔都在 `tools/voice/`，換一個指令就好。
+6. 喊停語音目前是女聲 `zh-TW-HsiaoChenNeural` 配輕加工。若聽起來還是不自然，可試另一個女聲 `zh-TW-HsiaoYuNeural`，
+   或把「咦？」改成台灣口語更常用的「欸？」（同時要改畫面上的大字），再不行就自己錄音替換。
 
 ---
 

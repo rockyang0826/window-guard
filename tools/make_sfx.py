@@ -25,17 +25,26 @@ args = sys.argv[1:]
 EMBED = '--embed' in args
 NO_VOICE = '--no-voice' in args
 REFRESH = '--refresh-voice' in args
-VOICE = 'zh-TW-YunJheNeural'            # 男聲；女聲可用 zh-TW-HsiaoChenNeural 或 zh-TW-HsiaoYuNeural
+VOICE = 'zh-TW-HsiaoChenNeural'         # 女聲；另有 zh-TW-HsiaoYuNeural（女）、zh-TW-YunJheNeural（男）
 if '--voice' in args:
     VOICE = args[args.index('--voice') + 1]
 
 # 台詞與語氣（rate 語速、volume 音量、pitch 音高）
 # delay：人聲比音效晚幾秒進場　gain：人聲音量　duck：人聲出聲時音效壓低到幾成
+# pitch 一律不動：神經語音被移調之後會有金屬感，聽起來很假。要更急只調 rate。
 LINES = {
-    'stop':  dict(text='等一下！',  rate='+25%', volume='+20%', pitch='+30Hz', delay=0.12, gain=1.00, duck=0.45),
-    'catch': dict(text='抓到了！',  rate='+20%', volume='+20%', pitch='+25Hz', delay=0.10, gain=0.95, duck=0.35),
-    'oops':  dict(text='咦？',      rate='+0%',  volume='+10%', pitch='+15Hz', delay=0.08, gain=1.00, duck=0.30),
+    'stop':  dict(text='等一下！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.12, gain=1.00, duck=0.40),
+    'catch': dict(text='抓到了！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.10, gain=0.95, duck=0.40),
+    'oops':  dict(text='咦？',      rate='+0%',  volume='+10%', pitch='+0Hz', delay=0.08, gain=1.00, duck=0.35),
 }
+
+# 人聲加工的強度。神經語音本身已經夠自然，加工太重反而會變得又扁又假，
+# 所以目前只做很輕的修飾；數字調大就會越來越像擴音器喊出來的。
+EQ_LOCUT = 120      # 砍掉這個赫茲以下的低頻（去掉隆隆聲）
+EQ_HI = 0.25        # 中高頻補多少（0 = 完全不補）
+CMP_THR, CMP_RATIO = 0.35, 3.0   # 壓縮門檻與比例（門檻越低、比例越大就壓得越扁）
+SLAP_MS, SLAP_G = 0, 0.0         # 短回音的延遲毫秒與音量（0 = 不加）
+REV_SEC, REV_MIX = 0.35, 0.10    # 殘響長度與比重
 
 def ffmpeg_bin():
     """找 ffmpeg：環境變數 FFMPEG → PATH → 幾個常見安裝位置"""
@@ -90,7 +99,9 @@ def save(name, x):
 # ── 人聲 ──────────────────────────────────────────────────────────────
 def tts(key, cfg):
     """向 edge-tts 要一段語音，存成 tools/voice/<key>_<語音>.mp3（已存在就直接用）"""
-    out = VOICE_DIR / f'{key}_{VOICE}.mp3'
+    # 檔名帶上語氣參數，改了語速音高才不會沿用舊的快取
+    tag = (cfg['rate'] + cfg['volume'] + cfg['pitch']).replace('%', '').replace('+', '')
+    out = VOICE_DIR / f'{key}_{VOICE}_{tag}.mp3'
     if out.exists() and out.stat().st_size > 0 and not REFRESH:
         return out
     import edge_tts
@@ -119,10 +130,10 @@ def trim(x, thr=0.02, pad=0.01):
     return x[s:e]
 
 def presence(x):
-    """砍掉低頻隆隆聲、補中高頻，讓人聲穿得過重擊"""
-    return (x - lowpass(x, 180)) + 0.6 * (x - lowpass(x, 2200))
+    """砍掉低頻隆隆聲、補一點中高頻，讓人聲穿得過重擊"""
+    return (x - lowpass(x, EQ_LOCUT)) + EQ_HI * (x - lowpass(x, 2500))
 
-def compress(x, thr=0.18, ratio=6.0, att=0.004, rel=0.12):
+def compress(x, thr=CMP_THR, ratio=CMP_RATIO, att=0.004, rel=0.12):
     """峰值壓縮：音量壓平、尾音推上來，聽起來像用力喊出口"""
     aa = np.exp(-1 / (SR * att)); ar = np.exp(-1 / (SR * rel))
     a = np.abs(x); g = np.empty_like(x); p = 0.0
@@ -132,15 +143,16 @@ def compress(x, thr=0.18, ratio=6.0, att=0.004, rel=0.12):
         g[i] = 1.0 if p <= thr else (thr + (p - thr) / ratio) / p
     return x * g
 
-def slap(x, ms=80, g=0.22):
-    """單次短回音，像在窗口前喊出來的空間感"""
+def slap(x, ms=SLAP_MS, g=SLAP_G):
+    """單次短回音，像在窗口前喊出來的空間感；ms 設 0 就不加"""
+    if ms <= 0 or g <= 0: return x
     d = int(SR * ms / 1000); y = np.zeros(len(x) + d); y[:len(x)] += x; y[d:] += x * g; return y
 
 def shout(path, gain=1.0):
     x = trim(load_audio(path))
     x = norm(presence(x), 1.0)
     x = compress(x)
-    x = reverb(slap(x), 0.5, 0.16)
+    x = reverb(slap(x), REV_SEC, REV_MIX)
     x = norm(x, gain)
     f = int(SR * 0.005); x[:f] *= np.linspace(0, 1, f)      # 淡入避免爆音
     return x
