@@ -156,6 +156,7 @@ canvas.rp{display:block;width:100%;max-width:520px;margin-top:6px;border:3px sol
 #acts.sw{grid-template-columns:1fr}#acts.sw .stop{flex-direction:column;align-items:center;gap:2px;white-space:nowrap}#acts.sw .stop .mh{font-size:13px;letter-spacing:0}#acts.sw .stop kbd{display:none}#acts .stop{background:#C8553D!important;color:#FFFDF8!important;}#acts.sw .stop{justify-content:center;font-size:20px;min-height:56px;letter-spacing:.1em}
 #acts.why{grid-template-columns:repeat(2,minmax(0,1fr))}#acts.why button{justify-content:center;min-height:44px;font-size:14px}
 #acts.why .ghost{grid-column:1/-1;background:var(--paper);color:var(--ink)}
+#acts.why button:nth-child(odd):nth-last-child(2){grid-column:1/-1}  /* 理由是單數個時，最後一個佔滿一列 */
 @media (max-width:900px),(max-height:520px){
 .wrap{padding:6px 6px 12px}
 header{padding:0 0 6px;gap:4px}
@@ -803,15 +804,16 @@ function loadCase(){
   $('#hDay').textContent=day+1;$('#hDateV').textContent=DAYS[day].date.t;$('#hQ').textContent=`${ci+1}/${cases.length}`;scoreUI();$('#hCp').textContent=cp;
   $('#log').innerHTML='';logp(`${c.name}：${c.lines}`,'t');$('#skip').classList.remove('show');
   meHide();say(c.name+'（自稱）',c.lines);renderDocs();setActs('doc');$('#bAsk').disabled=false;
-  chk={names:new Set()};tutEv=new Set();
+  chk={names:new Set()};tutEv=new Set();pend=null;
   tut=(day===0&&ci===0&&!tutDone)?0:-1;coachShow();patUI();goalUI();
 }
 function setActs(mode){
   const A=$('#acts');
   if(mode==='doc')A.innerHTML=`<button class="give" data-a="give">給藥<span class="mh">（當面服用）</span><kbd>1</kbd></button><button class="hold" data-a="hold">暫緩<span class="mh">・通報醫師</span><kbd>2</kbd></button><button class="deny" data-a="deny">拒絕給藥<kbd>3</kbd></button>`;
   else if(mode==='sw')A.innerHTML=`<button class="deny stop" data-a="stop">✋ 喊停！<span class="mh">（看到怪動作就按）</span><kbd>1</kbd></button>`;
+  else if(mode==='rsn'){const rs=reasons(pend);A.innerHTML=rs.map((r,i)=>`<button class="${pend}" data-a="r:${r.id}">${r.t}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="back">先不要，回去再看看<kbd>${rs.length+1}</kbd></button>`}
   else A.innerHTML=`<button class="hold" data-a="cup">杯底有藥<kbd>1</kbd></button><button class="hold" data-a="cheek">藥含在嘴裡<kbd>2</kbd></button><button class="hold" data-a="own">自帶飲料配藥<kbd>3</kbd></button><button class="deny" data-a="take">把杯子帶走<kbd>4</kbd></button><button class="ghost" data-a="none">看錯了，繼續<kbd>5</kbd></button>`;
-  A.className='acts'+(mode==='doc'?'':' '+mode);document.body.classList.toggle('swmode',mode!=='doc');
+  A.className='acts'+(mode==='doc'?'':' '+(mode==='rsn'?'why':mode));document.body.classList.toggle('swmode',mode!=='doc');
   A.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.a));
 }
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
@@ -820,28 +822,43 @@ function stamp(kind){
   freezeUntil=performance.now()+(reduce?0:90);sfx.stamp();
   document.body.classList.remove('hit');void document.body.offsetWidth;document.body.classList.add('hit');setTimeout(()=>document.body.classList.remove('hit'),300);
 }
+/* 暫緩／拒絕時可選的理由：已學過、而且處置是這個章的規則（觀察吞服另外處理） */
+let pend=null;
+function reasons(a){return RULES.filter(r=>r.day<=day+1&&r.id!=='R8'&&RULE_ACT[r.id]===a)}
+const RULE_ACT={R1:'deny',R2:'deny',R4:'deny',R9:'deny',R3:'hold',R5:'hold',R6:'hold',R7:'hold',R10:'hold'};
 function act(a){
   const c=cur(),st=dayStats[day];
+  if(phase==='doc'&&pend){
+    if(a==='back'){pend=null;setActs('doc');return}
+    if(a.indexOf('r:')!==0)return;
+    const k=pend;pend=null;setActs('doc');return decide(k,a.slice(2),c,st);
+  }
   if(phase==='doc'){
     if(!['give','hold','deny'].includes(a))return;
     if(tut>=0&&tut<COACH.length-1){toast('先照教學提示完成核對，再按決定。');return}
     if(tut>=0){tut=-1;tutDone=true;coachShow()}
+    if(a!=='give'){pend=a;setActs('rsn');toast(a==='hold'?'暫緩的理由是哪一條？':'拒絕的理由是哪一條？');return}
+    return decide(a,null,c,st);
+  }
+  if(phase==='swallow')watchAct(a,c,st);
+}
+/* 蓋章判分：章要對、理由要對、核對要做完 */
+function decide(a,why,c,st){
     stamp(a);
-    const ok=a===c.ans,miss=missing(c);
-    const rw=rowOf(c);rw.you=AN[a];rw.ans=AN[c.ans];rw.ok=ok;rw.miss=miss;
-    if(ok&&miss.length){st.bad++;st.proc++;slips.push({day:day+1,name:c.name,proc:1,you:`章蓋對了，但蓋章前沒有核對：${miss.join('、')}`,ans:'每一位都先核對完再蓋章',why:'這次結果剛好正確，但跳過的步驟就是下次出事的地方。冒用證件、重複給藥、過期處方，都是在「看起來沒問題」的時候漏掉的。',rule:null})}
-    if(ok){score+=miss.length?4:10;st.ok++;const bonus=c.clue&&found.has(c.clue)?2:0;score+=bonus;rw.bonus=bonus;
+    const ok=a===c.ans,miss=missing(c),badWhy=ok&&a!=='give'&&why!==c.rule;
+    const rw=rowOf(c);rw.you=AN[a]+(why?`（${RULES.find(r=>r.id===why).t}）`:'');rw.ans=AN[c.ans];rw.ok=ok;rw.miss=miss;rw.badWhy=badWhy;
+    if(badWhy){st.bad++;st.why=(st.why||0)+1;slips.push({day:day+1,name:c.name,proc:1,you:`章蓋對了，但理由選「${RULES.find(r=>r.id===why).t}」`,ans:`理由選「${RULES.find(r=>r.id===c.rule).t}」`,why:c.why,rule:c.rule})}
+    if(ok&&miss.length&&!badWhy){st.bad++;st.proc++;slips.push({day:day+1,name:c.name,proc:1,you:`章蓋對了，但蓋章前沒有核對：${miss.join('、')}`,ans:'每一位都先核對完再蓋章',why:'這次結果剛好正確，但跳過的步驟就是下次出事的地方。冒用證件、重複給藥、過期處方，都是在「看起來沒問題」的時候漏掉的。',rule:null})}
+    if(ok){score+=(miss.length||badWhy)?4:10;if(!miss.length&&!badWhy)st.ok++;const bonus=c.clue&&found.has(c.clue)?2:0;score+=bonus;rw.bonus=bonus;
       if(a==='give')st.safe++;else st.blocked.push(c.rule);
-      if(!quiet()){setTimeout(()=>{if(miss.length){sfx.bad();toast(`判斷正確，但蓋章前沒有核對：${miss.join('、')}　+4`)}else{sfx.good();toast((a==='give'?'判斷正確':'擋得好！'+(PRAISE[c.rule]||''))+(bonus?'　比對到關鍵證據 +12':'　+10'))}},120);
+      if(!quiet()){setTimeout(()=>{if(badWhy){sfx.bad();toast(`章蓋對了，但理由不對：應該是「${RULES.find(r=>r.id===c.rule).t}」　+4`)}else if(miss.length){sfx.bad();toast(`判斷正確，但蓋章前沒有核對：${miss.join('、')}　+4`)}else{sfx.good();toast((a==='give'?'判斷正確':'擋得好！'+(PRAISE[c.rule]||''))+(bonus?'　比對到關鍵證據 +12':'　+10'))}},120);
       if(a!=='give')logp(a==='hold'?'你：已通報醫師評估。':'你：已聯絡個管師協助查明。','g')}else if(a!=='give')logp(a==='hold'?'你：已通報醫師評估。':'你：已聯絡個管師協助查明。','t')}
     else{st.bad++;slips.push({day:day+1,name:c.name,you:AN[a],ans:AN[c.ans],why:c.why+(miss.length?`（另外，蓋章前沒有核對：${miss.join('、')}）`:''),rule:c.rule});if(!quiet())setTimeout(()=>{sfx.bad();toast(`稽核單：應為「${AN[c.ans]}」`)},120);else if(a!=='give')logp(a==='hold'?'你：已通報醫師評估。':'你：已聯絡個管師協助查明。','t')}
     goalUI();
     if(a==='give'){watchStart(c);return}
     react=a==='give'?'happy':(level>=2?'angry':(c.mood==='sleepy'||c.mood==='drunk'?c.mood:'impatient'));
     say(c.name,a==='give'?'謝謝～明天見！':(level>=2?'哼！什麼爛規定！':'……好吧，我知道了。'),level>=2&&a!=='give');
-    next();return;
-  }
-  if(phase==='swallow')watchAct(a,c,st);
+    next();
 }
 /* ---------- 觀察吞服：固定觀察窗 ---------- */
 const SEG=[['喝藥',0,.12],['杯子給你看',.12,.34],['加水再喝',.34,.6],['放下杯子',.6,.74],['開口說話',.74,1]];
@@ -1011,8 +1028,8 @@ slipHtml.q=[];
 function startReplays(){slipHtml.q.forEach(([k,rp])=>{const e=$('#rp'+k);if(e)playReplay(e,rp)});slipHtml.q=[]}
 function rowsHtml(st){
   const W2={caught:'喊停 ✓',missed:'漏看 ✗',clean:'安全服藥 ✓',decoy:'沒被誘餌騙 ✓'};
-  return `<ol class="rev">${st.rows.map((r,i)=>{const pm=r.miss&&r.miss.length,bad=r.ok===false||r.watch==='missed'||r.cp||pm;
-    return `<li style="--d:${(i*.35).toFixed(2)}s" class="${bad?'x':'o'}"><b>${esc(r.name)}</b>　你：${esc(r.you||'—')}${r.ok===false?`（應為「${esc(r.ans)}」）`:''}${r.watch?`　觀察：${W2[r.watch]}`:''}${pm?`　<span class="pm">流程漏：${esc(r.miss.join('、'))}</span>`:''}${r.fs?`　誤喊停 ${r.fs} 次`:''}${r.cp?'　氣到離開':''}<span class="mk">${bad?'✗':'✓'}</span></li>`}).join('')}</ol>`;
+  return `<ol class="rev">${st.rows.map((r,i)=>{const pm=r.miss&&r.miss.length,bad=r.ok===false||r.watch==='missed'||r.cp||pm||r.badWhy;
+    return `<li style="--d:${(i*.35).toFixed(2)}s" class="${bad?'x':'o'}"><b>${esc(r.name)}</b>　你：${esc(r.you||'—')}${r.ok===false?`（應為「${esc(r.ans)}」）`:''}${r.watch?`　觀察：${W2[r.watch]}`:''}${pm?`　<span class="pm">流程漏：${esc(r.miss.join('、'))}</span>`:''}${r.badWhy?'　<span class="pm">理由不對</span>':''}${r.fs?`　誤喊停 ${r.fs} 次`:''}${r.cp?'　氣到離開':''}<span class="mk">${bad?'✗':'✓'}</span></li>`}).join('')}</ol>`;
 }
 function endDay(){
   phase='intro';const st=dayStats[day],my=slips.filter(s=>s.day===day+1),goal=st.bad===0&&st.cp<=1;
@@ -1068,7 +1085,8 @@ function final(auditOk){
   const top=Object.keys(rc).sort((a,b)=>rc[b]-rc[a])[0];
   const missed=slips.filter(s=>s.rp).length,fs=dayStats.reduce((n,s)=>n+(s?s.fs.length:0),0);
   const pmN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.miss&&r.miss.length).length:0),0);
-  const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜漏看 ${missed}｜誤喊停 ${fs}｜盤點 ${auditOk?'對':'錯'}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
+  const wyN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.badWhy).length:0),0);
+  const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜理由錯 ${wyN}｜漏看 ${missed}｜誤喊停 ${fs}｜盤點 ${auditOk?'對':'錯'}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
   const TQ={R1:'照片和本人看起來不太像時，你會怎麼開口確認，才不會讓病人覺得被冒犯？',R2:'證件、服藥卡、系統三者資料不一致時，誰負責查明？查明前你會怎麼跟病人說？',R3:'處方過期但病人說「醫師明天才在」，你會怎麼安排，讓他今天不至於斷藥？',R4:'系統顯示已服藥，病人卻堅持沒喝過，你會怎麼處理？',R5:'聞到酒味但病人否認喝酒，你會用什麼客觀依據說服他暫緩？',R6:'病人看起來很睏，可能是哪些原因？為什麼要先暫緩、通報醫師？',R7:'連續幾天沒來服藥，為什麼不能直接照原劑量給？',R8:'你漏看的那個動作，在真實窗口還可能長什麼樣子？要站在哪裡、看哪裡才不會漏？'};
   const qs=[top&&TQ[top],'病人說「我很急，昨天別間給過了」，你會怎麼回？','監督服藥是為了安全，不是懲罰。站在窗口時，你會怎麼做，讓病人覺得被尊重？','病人越罵越兇時，你有沒有想跳過某個步驟？哪些步驟絕對不能省？','「暫緩」和「拒絕」的差別是什麼？要怎麼說明，才能降低衝突？'].filter(Boolean);
   const tot={ok:0,safe:0,swallow:0,blocked:[]};dayStats.forEach(s=>{if(!s)return;tot.safe+=s.safe;tot.swallow+=s.swallow;tot.blocked=tot.blocked.concat(s.blocked)});
@@ -1113,7 +1131,7 @@ document.addEventListener('keydown',e=>{
   else if(k===' '&&phase==='swallow'){e.preventDefault();act('stop')}
   else if(['1','2','3','4','5','6'].includes(k)){if(pendingNext){skipNow();return}const b=$('#acts').querySelectorAll('button')[+k-1];if(b&&!b.disabled)b.click()}
 });
-if(location.hash==='#debug')window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};if(location.hash==='#debug')window.__wg=()=>({ans:cur()?cur().ans:null,anom:cur()?cur().anom:null,decoy:cur()?cur().decoy:null,phase,tut,wt:W?W.t:0,a0:W?W.a0:0,acc:W&&cur()&&phase==='swallow'?aAccept():false});
+if(location.hash==='#debug')window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};if(location.hash==='#debug')window.__wg=()=>({ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?cur().anom:null,decoy:cur()?cur().decoy:null,phase,tut,wt:W?W.t:0,a0:W?W.a0:0,acc:W&&cur()&&phase==='swallow'?aAccept():false});
 setActs('doc');titleScreen();requestAnimationFrame(loop);
 
 })();

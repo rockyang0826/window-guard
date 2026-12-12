@@ -51,7 +51,9 @@ def desktop(p):
                     st = pg.evaluate('window.__wg()')
                     if st['phase'] == 'doc':
                         do_checks(pg, pg.click)
-                        pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(250)
+                        pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(150)
+                        if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則
+                            pg.click(f'#acts button[data-a="r:{st["rule"]}"]'); pg.wait_for_timeout(250)
                         st = pg.evaluate('window.__wg()')
                         while st['phase'] == 'swallow':
                             if st['acc']:   # 破綻出現 → 喊停並選正確原因
@@ -68,6 +70,7 @@ def desktop(p):
             pg.screenshot(path=str(SHOTS / 'final.png'), full_page=True)
             code = pg.inner_text('#code'); print('成績碼：', code)
             # 照流程做完的玩家不應該有任何流程漏核
+            if '理由錯 0' not in code: fail.append(f'選對理由仍被記理由錯：{code}')
             if '流程漏核 0' not in code: fail.append(f'照流程核對仍被記流程漏核：{code}')
         if errs: fail.append(f'電腦 {W}×{H} 錯誤：{errs}')
         print(f'電腦 {W}×{H}：頁高 {h}，錯誤 {len(errs)}')
