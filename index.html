@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 雨夜門診的 lo-fi 點陣小遊戲，氣氛放鬆，但規則一板一眼
-   IDEA: 晚間美沙冬給藥窗口：玻璃窗外是排隊的多種族病人與雨中的城市夜景，桌上是證件、服藥卡、系統畫面
+   IDEA: 晚間美沙冬給藥窗口：玻璃窗外是排隊的多種族病人與雨中的城市夜景，桌上是證件與系統處方
    PICTURE: 160×192 原生解析度的類人角色半身像（精靈、獸耳、獸人、魔族、人魚、吸血鬼、蜥蜴人、矮人），表情隨耐心變化
    COLOUR and TYPE: 冒險食堂（番茄紅、麵包色、灰青、暖白、深咖啡）＋夜間深咖啡；DotGothic16 標題與數字，Noto Sans TC 內文
    LAYOUT: 寬螢幕上下兩層（窗口／桌面＋動作列）；窄螢幕依序堆疊，動作列固定在底部 */
@@ -55,12 +55,13 @@ header h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.05;color:var(--r
 .pat .bar i{display:block;height:100%;width:100%;background:var(--teal);transition:width .2s linear}
 .pat.l1 .bar i{background:var(--gold)}.pat.l2 .bar i,.pat.l3 .bar i{background:var(--red)}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;margin-top:14px}
-.docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#B9774F;border:4px solid var(--line);padding:12px;box-shadow:5px 5px 0 var(--line)}
+.docs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;background:#B9774F;border:4px solid var(--line);padding:12px;box-shadow:5px 5px 0 var(--line)}
 .doc{background:var(--paper);border:3px solid var(--line);padding:10px 12px;position:relative}
 .doc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:6px;border-bottom:3px dashed var(--bread);padding-bottom:4px}
 .doc h3 span{font-size:12px;color:var(--mut)}
 .doc.idc{background:#FFF6E8}
-.doc.card{background:#F9E7E2}
+.doc.sys .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}  /* 系統：左病人資料與服藥紀錄、右處方 */
+.doc.sys .sub{font-size:12px;color:#9FC7C0;margin:4px 0 0;letter-spacing:.1em}
 .doc.sys{background:#22302F;color:#E9F3EF;border-color:#111}
 .doc.sys h3{border-bottom-color:#456F6F}
 .doc.sys h3 span{color:#9FC7C0}
@@ -78,7 +79,7 @@ header h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.05;color:var(--r
 .warnv{color:var(--red)}
 .doc.sys .warnv{color:#FF9F8A}
 .tools{display:flex;flex-direction:column;gap:10px}
-.tools .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools .pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tools .pair button{white-space:nowrap;padding-left:4px;padding-right:4px;justify-content:center}
 .tools button.on{background:var(--teal);color:var(--paper)}
 .acts{display:grid;gap:8px}
 .acts button{font-size:17px;text-align:left;display:flex;justify-content:space-between;align-items:center}
@@ -198,7 +199,7 @@ body.swmode #docs,body.swmode #tabs{display:none}
 #acts.sw{grid-template-columns:1fr!important}#acts.why{grid-template-columns:1fr 1fr!important}#acts.sw .stop{min-height:48px;font-size:18px}#acts.sw kbd,#acts.why kbd{display:none}#acts.why button{min-height:38px;font-size:13px}
 .toast{position:absolute;left:8px;right:8px;top:48px;z-index:6;font-size:14px;pointer-events:none;opacity:.94}
 #hClock,.foot{display:none}
-.tools .pair{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tools .pair{grid-template-columns:repeat(3,minmax(0,1fr))}
 .foot{font-size:11px;margin-top:8px}
 .err{font-size:12px}
 }
@@ -261,19 +262,18 @@ header,.err,.foot{grid-column:1/-1}
 <div class="coach" id="coach" aria-live="polite"></div>
 
 <section class="desk">
-  <div class="dwrap"><div class="tabs px" id="tabs"><button data-t="0">證件</button><button data-t="1">服藥卡</button><button data-t="2">系統</button></div><div class="docs" id="docs"></div></div>
+  <div class="dwrap"><div class="tabs px" id="tabs"><button data-t="0">證件</button><button data-t="1">系統</button></div><div class="docs" id="docs"></div></div>
   <div class="tools">
     <div class="notes" id="notes"></div>
     <div class="pair">
       <button id="bRule">手冊<span class="px"> [R]</span></button>
-      <button id="bAsk">詢問病人</button>
       <button id="bLog">紀錄</button>
       <button id="bSnd" aria-pressed="true">音效：開</button>
     </div>
     <div class="mini" id="mini"><canvas id="miniC" class="f" data-k="face" width="80" height="96" title="本人"></canvas><div class="mt"><span id="miniT"></span><div class="bar"><i id="miniB"></i></div></div></div>
     <div class="toast px" id="toast" aria-live="polite"></div>
     <div class="acts" id="acts"></div>
-    <p class="hint">點任兩個欄位就能比對：同名欄位、照片配本人、效期或最後服藥配「今日」。詢問會花時間：多數人會被安撫，但急性子越問越煩。</p>
+    <p class="hint">點欄位就會自動核對：照片配本人、證件資料配系統、日期配今天。點窗口裡的病人可以說話，再點一次會追問；急性子越問越煩。</p>
     <div class="log" id="log" aria-live="polite"><p>比對紀錄與對話會出現在這裡。</p></div>
   </div>
 </section>
@@ -539,8 +539,8 @@ const D=(m,d)=>({t:`115/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')
 /* ---------- 規則 ---------- */
 const RULES=[
  {day:1,id:'R1',t:'照片與姓名',x:'請病人出示健保卡或身分證，照片須與窗口裡的本人相符；每一位、每一次都要請病人自己說出姓名，與證件比對。不符 → 拒絕給藥。'},
- {day:1,id:'R2',t:'資料一致',x:'健保卡、服藥卡、系統的姓名、個案編號、出生日期須一致。不符 → 拒絕給藥，請個管師協助查明。'},
- {day:1,id:'R3',t:'處方效期',x:'服藥卡處方須在有效期限內（含當日）。過期 → 暫緩，請醫師評估後開立。'},
+ {day:1,id:'R2',t:'資料一致',x:'證件與系統（以病歷號查詢）的姓名、出生日期、證號須一致。不符 → 拒絕給藥，請個管師協助查明。'},
+ {day:1,id:'R3',t:'處方效期',x:'系統處方須在有效期限內（含當日）。過期 → 暫緩，請醫師評估後開立。'},
  {day:1,id:'R4',t:'重複給藥',x:'系統顯示今日已服藥者，不得再給。→ 拒絕給藥。'},
  {day:1,id:'R8',t:'觀察吞服',x:'給藥後，在窗口前看完整個服藥過程：①當面喝完藥 → ②把杯子交回給你看 → ③到飲水機加水涮杯、再喝一口 → ④開口和你說話。看到不對勁就喊停處理；都沒問題，就讓他離開。'},
  {day:2,id:'R5',t:'酒精',x:'有酒味或酒醉表現 → 暫緩給藥，通報醫師。'},
@@ -548,7 +548,7 @@ const RULES=[
  {day:2,id:'R7',t:'中斷服藥',x:'連續 3 天以上未服藥 → 暫緩，請醫師重新評估劑量。'},
  
  {day:3,id:'R9',t:'本人服用',x:'美沙冬須本人在窗口當面服用：不得代領 → 拒絕；要求攜回 → 不同意攜回，仍可當面給藥。'},
- {day:3,id:'R10',t:'跨區給藥',x:'服藥卡為他院個案者，系統須有「跨區給藥核准」。無核准 → 暫緩，聯絡原院所與醫師。'}
+ {day:3,id:'R10',t:'跨區給藥',x:'系統顯示為他院個案者，須有「跨區給藥核准」。無核准 → 暫緩，聯絡原院所與醫師。'}
 ];
 const AN={give:'給藥',hold:'暫緩・通報醫師',deny:'拒絕給藥'};
 
@@ -597,45 +597,45 @@ const V=(...a)=>a;  /* 同一個位置的可互換病人：同規則、同處置
 const P0=(o)=>Object.assign({mood:'normal',smell:false,puff:false,clue:null,dose:60,site:'本院',cross:'—',today:'尚未服藥',photo:null},o);
 const DAYS=[
  {date:D(12,1),cases:[
-  P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(11,30),dose:45,ans:'give',lines:'晚安～今天也麻煩你了！',ask:'昨天有來喝，今天精神不錯喔。',why:'三份文件一致、處方有效、今日未服藥，可以給藥。'}),
-  V(P0({name:'陳志豪',lk:'zhihao',birth:'78/11/23',no:'MMT-0102',valid:'116/01/15',last:D(11,30),ans:'give',lines:'等等……證件呢？我找一下……有了有了。',ask:'昨天下班有過來，沒什麼不舒服。',why:'資料一致、效期內、今日未服藥。'}),
-  P0({name:'蘇文彬',lk:'wenbin',birth:'68/05/27',no:'MMT-0058',valid:'116/01/22',last:D(11,30),dose:55,ans:'give',lines:'欸……你們幾點關門？我差點趕不上。',ask:'昨天有來，沒什麼特別的。',why:'資料一致、效期內、今日未服藥。'})),
-  V(P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'晚安，今天比較晚下班。',ask:'昨天有喝啊，回診的事我下禮拜去。',why:'處方 115/11/30 已過期，需醫師評估後開立新處方再給藥。'}),
-  P0({name:'潘怡君',lk:'yijun',birth:'84/12/09',no:'MMT-0362',valid:'115/11/30',last:D(11,30),dose:40,ans:'hold',clue:'valid',rule:'R3',lines:'今天公車好擠喔。',ask:'昨天有喝。醫生……好像有說要回診？我忘記了。',why:'處方已過期，需醫師評估後開立新處方再給藥。',epi:['潘怡君隔週回診拿到新處方，順便把回診日記進手機。','潘怡君用過期的處方拿到藥，回診又拖了一個月。']})),
-  P0({name:'張雅婷',lk:'fake',photo:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(11,30),ans:'deny',clue:'photo',rule:'R1',mood:'nervous',lines:'晚安，麻煩你了。',askRaw:1,ask:'……張、張雅婷。（停了一下才回答，眼神飄開）',why:'健保卡照片與本人明顯不同（種族、髮型、髮色都不一樣），請他自己說姓名時也明顯遲疑，無法確認是本人。'}),
-  V(P0({name:'黃建國',lk:'jianguo',birth:'73/09/30',no:'MMT-0140',valid:'116/02/01',last:D(12,1),today:'17:12 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天好冷喔。',ask:'剛剛？我……我剛剛才到啦。',why:'系統顯示今天 17:12 已服藥，不得重複給藥。'}),
-  P0({name:'魏士傑',lk:'shijie',birth:'80/03/03',no:'MMT-0196',valid:'116/02/10',last:D(12,1),today:'18:05 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天下班比較早。',ask:'今天？還沒喝啊，我剛下班。',why:'系統顯示今天 18:05 已服藥，不得重複給藥。',epi:['魏士傑沒拿到第二杯。個管師和他聊過後，才知道他最近睡不好，轉介了睡眠門診。','魏士傑那天喝了兩杯，隔天整天昏昏沉沉，差點出工安意外。']})),
-  V(P0({name:'吳美玲',lk:'meiling',cardName:'吳美芳',cardNo:'MMT-0418',birth:'82/06/11',no:'MMT-0391',valid:'115/12/25',last:D(11,30),ans:'deny',clue:'name',rule:'R2',lines:'晚安～今天人好多喔。',ask:'啊……這張好像是我姊姊的卡？',why:'服藥卡姓名與個案編號屬於另一人，三方資料不一致，需拿回本人的卡並請個管師確認。'}),
-  P0({name:'賴佩珊',lk:'peishan',cardNo:'MMT-0431',birth:'83/07/21',no:'MMT-0413',valid:'115/12/27',last:D(11,30),ans:'deny',clue:'name',rule:'R2',lines:'晚安～今天人好多喔。',ask:'卡片是上個月補辦的，號碼有不一樣嗎？',why:'服藥卡個案編號與系統不一致，無法確認是同一位個案，先不給藥，請個管師查明。',epi:['個管師查出補辦的服藥卡印錯了號碼，賴佩珊換了新卡。','號碼對不上的卡被放行，賴佩珊的服藥紀錄記到了別人名下。']}))
+  P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(11,30),dose:45,ans:'give',lines:'晚安～今天也麻煩你了！',ask:'昨天有來喝，今天精神不錯喔。',fa:'都有準時來，最近也沒吃別的藥。',why:'三份文件一致、處方有效、今日未服藥，可以給藥。'}),
+  V(P0({name:'陳志豪',lk:'zhihao',birth:'78/11/23',no:'MMT-0102',valid:'116/01/15',last:D(11,30),ans:'give',lines:'等等……證件呢？我找一下……有了有了。',ask:'昨天下班有過來，沒什麼不舒服。',fa:'都有來啦，酒戒很久了。',why:'資料一致、效期內、今日未服藥。'}),
+  P0({name:'蘇文彬',lk:'wenbin',birth:'68/05/27',no:'MMT-0058',valid:'116/01/22',last:D(11,30),dose:55,ans:'give',lines:'欸……你們幾點關門？我差點趕不上。',ask:'昨天有來，沒什麼特別的。',fa:'天天報到，藥只吃這個。',why:'資料一致、效期內、今日未服藥。'})),
+  V(P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'晚安，今天比較晚下班。',ask:'昨天有喝啊，回診的事我下禮拜去。',fa:'有啦有啦……醫生那邊我改天去。',why:'處方 115/11/30 已過期，需醫師評估後開立新處方再給藥。'}),
+  P0({name:'潘怡君',lk:'yijun',birth:'84/12/09',no:'MMT-0362',valid:'115/11/30',last:D(11,30),dose:40,ans:'hold',clue:'valid',rule:'R3',lines:'今天公車好擠喔。',ask:'昨天有喝。醫生……好像有說要回診？我忘記了。',fa:'都有來，只是回診一直忘記排。',why:'處方已過期，需醫師評估後開立新處方再給藥。',epi:['潘怡君隔週回診拿到新處方，順便把回診日記進手機。','潘怡君用過期的處方拿到藥，回診又拖了一個月。']})),
+  P0({name:'張雅婷',lk:'fake',photo:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(11,30),ans:'deny',clue:'photo',rule:'R1',mood:'nervous',lines:'晚安，麻煩你了。',askRaw:1,ask:'……張、張雅婷。（停了一下才回答，眼神飄開）',fa:'……都有、都有。（手一直在捏衣角）',why:'健保卡照片與本人明顯不同（種族、髮型、髮色都不一樣），請他自己說姓名時也明顯遲疑，無法確認是本人。'}),
+  V(P0({name:'黃建國',lk:'jianguo',birth:'73/09/30',no:'MMT-0140',valid:'116/02/01',last:D(12,1),today:'17:12 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天好冷喔。',ask:'剛剛？我……我剛剛才到啦。',fa:'有啊有啊，今天……還沒喝啦。',why:'系統顯示今天 17:12 已服藥，不得重複給藥。'}),
+  P0({name:'魏士傑',lk:'shijie',birth:'80/03/03',no:'MMT-0196',valid:'116/02/10',last:D(12,1),today:'18:05 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天下班比較早。',ask:'今天？還沒喝啊，我剛下班。',fa:'都有來。今天……喔，下午好像有先來一趟？我忘了。',why:'系統顯示今天 18:05 已服藥，不得重複給藥。',epi:['魏士傑沒拿到第二杯。個管師和他聊過後，才知道他最近睡不好，轉介了睡眠門診。','魏士傑那天喝了兩杯，隔天整天昏昏沉沉，差點出工安意外。']})),
+  V(P0({name:'吳美玲',lk:'meiling',sysName:'吳美芳',sysNoX:'MMT-0418',birth:'82/06/11',no:'MMT-0391',valid:'115/12/25',last:D(11,30),ans:'deny',clue:'name',rule:'R2',lines:'晚安～今天人好多喔。',ask:'病歷號……啊，我剛剛念的好像是我姊姊的？',fa:'都有來啊，跟我姊一起來的。',why:'依她報的病歷號查到的是姊姊吳美芳的資料，與證件姓名不一致，先不給藥，請個管師確認她本人的病歷號。'}),
+  P0({name:'賴佩珊',lk:'peishan',sysId:'A2••••431',birth:'83/07/21',no:'MMT-0413',valid:'115/12/27',last:D(11,30),ans:'deny',clue:'idno',rule:'R2',lines:'晚安～今天人好多喔。',ask:'證號？就證件上那個啊。上個月才去改過資料。',fa:'都有按時來，沒喝酒。',why:'證件證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明。',epi:['個管師查出系統登錄時打錯了證號，當天就更正。','證號對不上還是放行，後來才發現賴佩珊的服藥紀錄記到了別人名下。']}))
  ]},
  {date:D(12,2),cases:[
-  P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,1),dose:45,ans:'give',lines:'又見面了！外面雨好大。',ask:'昨天有來，晚上睡得很好。',why:'一切正常，可以給藥。'}),
-  V(P0({name:'劉家銘',lk:'jiaming',birth:'80/01/19',no:'MMT-0250',valid:'116/01/05',last:D(12,1),ans:'hold',mood:'drunk',smell:true,clue:'look',rule:'R5',lines:'（一股酒味飄過來）朋友生日～喝一點點而已啦～',ask:'嘿嘿……剛剛又喝了一罐啤酒提神……',why:'有酒味且臉紅、說話含糊，酒精與美沙冬併用會加重呼吸抑制，應暫緩並通報醫師。'}),
-  P0({name:'方俊傑',lk:'junjie',birth:'79/10/02',no:'MMT-0207',valid:'116/01/10',last:D(12,1),ans:'hold',mood:'drunk',smell:true,clue:'look',rule:'R5',lines:'（臉紅紅的，扶著窗台）嗨～今天也來報到～',ask:'嘿……下班跟同事……喝了幾杯而已啦……',why:'臉紅、扶著窗台、說話含糊且承認飲酒，酒精與美沙冬併用會加重呼吸抑制，應暫緩並通報醫師。',epi:['方俊傑隔天清醒後回來服藥，和醫師談了喝酒的事。','酒精加上美沙冬，方俊傑那晚在路邊睡著，被路人叫了救護車。']})),
-  V(P0({name:'蔡宜蓁',lk:'yizhen',birth:'86/08/08',no:'MMT-0288',valid:'115/12/28',last:D(12,1),dose:50,ans:'hold',mood:'sleepy',clue:'look',rule:'R6',lines:'……（低著頭，呼吸聲粗粗的，像在打鼾）',q:'請問您叫什麼名字？……（她沒反應，你提高音量又問一次）',askRaw:1,ask:'（你敲敲窗口，她才慢慢抬頭）……蔡……宜蓁……下午……睡不著……吃了……朋友給的……安眠藥……',why:'叫名字叫不太醒、呼吸聲粗嘎像打鼾，是過量的危險徵象，加上自述併用安眠藥。應暫緩給藥、立即通報醫師。'}),
-  P0({name:'石婉婷',lk:'wanting',birth:'88/01/30',no:'MMT-0301',valid:'115/12/29',last:D(12,1),dose:45,ans:'hold',mood:'sleepy',clue:'look',rule:'R6',lines:'……（眼皮一直往下掉，頭點了好幾下）',q:'請問您叫什麼名字？……（她沒反應，你提高音量又問一次）',askRaw:1,ask:'（叫了兩次才睜眼）……石……婉婷……剛剛……多吃了……一顆……肌肉鬆弛劑……',why:'叫名字叫不太醒、一直打瞌睡，加上自述併用肌肉鬆弛劑，是過度鎮靜的危險徵象。應暫緩給藥、立即通報醫師。',epi:['醫師評估後幫石婉婷調整了用藥，也教她哪些藥不能一起吃。','石婉婷回家後一直叫不醒，家人發現後送急診。']})),
-  V(P0({name:'鄭明哲',lk:'mingzhe',birth:'75/12/01',no:'MMT-0166',valid:'116/01/20',last:D(11,28),dose:70,ans:'hold',clue:'last',rule:'R7',lines:'前幾天回南部，沒辦法來喝。',ask:'最後一次喝是上禮拜六吧，這幾天有點流鼻水。',why:'最後服藥 115/11/28，已連續 3 天未服藥，耐受性可能下降，應請醫師重新評估劑量。'}),
-  P0({name:'康永福',lk:'yongfu',birth:'66/09/12',no:'MMT-0033',valid:'116/01/28',last:D(11,28),dose:75,ans:'hold',clue:'last',rule:'R7',lines:'晚安，好久不見。',ask:'前陣子住院幾天，最後一次來喝……好像是上禮拜六。',why:'系統最後服藥日距今已連續 3 天以上未服藥，耐受性可能下降，應請醫師重新評估劑量。',epi:['康永福經醫師重新評估劑量後，慢慢回到規律服藥。','康永福照原劑量喝下後頭暈想睡，在大廳休息了很久才離開。']})),
-  P0({name:'何柏宇',lk:'boyu',birth:'82/09/16',no:'MMT-0344',valid:'116/01/18',last:D(12,1),dose:60,ans:'give',lines:'（瞳孔看起來小小的）晚安，今天一樣。',askRaw:1,ask:'（馬上抬頭看你）我是何柏宇。昨天有來喝，今天精神還不錯，等等要去接小孩。',why:'瞳孔小是服用鴉片類藥物常見的現象，單一徵象不代表過量。他叫得醒、對答清楚、資料一致，可以給藥。'}),
-  P0({name:'許雅雯',lk:'yawen',birth:'84/05/27',no:'MMT-0302',valid:'116/01/10',last:D(11,29),dose:40,ans:'give',lines:'這兩天加班沒來，今天一定要喝。',ask:'前天跟昨天都沒來，其他都還好。',why:'連續未服藥 2 天，未達 3 天門檻，資料一致，可以給藥（仍可提醒規律服藥）。'}),
-  V(P0({name:'周俊宏',lk:'junhong',birth:'77/07/07',no:'MMT-0121',valid:'116/02/14',last:D(12,1),ans:'give',lines:'快點快點，我趕著去上大夜班。',ask:'昨天有喝啦，快點給我。',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'}),
-  P0({name:'葉書豪',lk:'shuhao',birth:'81/06/06',no:'MMT-0229',valid:'116/02/03',last:D(12,1),ans:'give',lines:'拜託快一點，我機車停紅線。',ask:'昨天有喝，快點好嗎？',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'})),
-  V(P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',sysBirth:'81/02/05',no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'birth',rule:'R2',lines:'你好，跟平常一樣。',ask:'證件就是我的啊，有什麼問題嗎？',why:'健保卡出生日期與系統不一致，無法確認身分，先不給藥，請個管師查明資料。'}),
-  P0({name:'杜欣怡',lk:'xinyi',birth:'85/11/03',sysBirth:'85/03/11',no:'MMT-0318',valid:'116/01/03',last:D(12,1),dose:50,ans:'deny',clue:'birth',rule:'R2',lines:'晚安，今天比較冷。',ask:'生日？就證件上那個啊。',why:'健保卡出生日期與系統不一致，無法確認身分，先不給藥，請個管師查明資料。',epi:['個管師查出系統把杜欣怡的生日月日打反了，當天就更正。','生日對不上就放行，後來才發現系統資料有誤，稽核花了很多時間追。']}))
+  P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,1),dose:45,ans:'give',lines:'又見面了！外面雨好大。',ask:'昨天有來，晚上睡得很好。',fa:'都有來喔。今天加班有點累，沒喝酒啦。',why:'一切正常，可以給藥。'}),
+  V(P0({name:'劉家銘',lk:'jiaming',birth:'80/01/19',no:'MMT-0250',valid:'116/01/05',last:D(12,1),ans:'hold',mood:'drunk',smell:true,clue:'look',rule:'R5',lines:'（一股酒味飄過來）朋友生日～喝一點點而已啦～',ask:'嘿嘿……剛剛又喝了一罐啤酒提神……',fa:'嘿嘿……啤酒一兩罐而已啦，藥都有吃。',why:'有酒味且臉紅、說話含糊，酒精與美沙冬併用會加重呼吸抑制，應暫緩並通報醫師。'}),
+  P0({name:'方俊傑',lk:'junjie',birth:'79/10/02',no:'MMT-0207',valid:'116/01/10',last:D(12,1),ans:'hold',mood:'drunk',smell:true,clue:'look',rule:'R5',lines:'（臉紅紅的，扶著窗台）嗨～今天也來報到～',ask:'嘿……下班跟同事……喝了幾杯而已啦……',fa:'同事請客嘛……喝了三四杯而已。',why:'臉紅、扶著窗台、說話含糊且承認飲酒，酒精與美沙冬併用會加重呼吸抑制，應暫緩並通報醫師。',epi:['方俊傑隔天清醒後回來服藥，和醫師談了喝酒的事。','酒精加上美沙冬，方俊傑那晚在路邊睡著，被路人叫了救護車。']})),
+  V(P0({name:'蔡宜蓁',lk:'yizhen',birth:'86/08/08',no:'MMT-0288',valid:'115/12/28',last:D(12,1),dose:50,ans:'hold',mood:'sleepy',clue:'look',rule:'R6',lines:'……（低著頭，呼吸聲粗粗的，像在打鼾）',q:'請問您叫什麼名字？……（她沒反應，你提高音量又問一次）',askRaw:1,ask:'（你敲敲窗口，她才慢慢抬頭）……蔡……宜蓁……下午……睡不著……吃了……朋友給的……安眠藥……',fa:'（她又閉上眼睛，過了好久才含糊地說）……安眠藥……吃了兩顆……',why:'叫名字叫不太醒、呼吸聲粗嘎像打鼾，是過量的危險徵象，加上自述併用安眠藥。應暫緩給藥、立即通報醫師。'}),
+  P0({name:'石婉婷',lk:'wanting',birth:'88/01/30',no:'MMT-0301',valid:'115/12/29',last:D(12,1),dose:45,ans:'hold',mood:'sleepy',clue:'look',rule:'R6',lines:'……（眼皮一直往下掉，頭點了好幾下）',q:'請問您叫什麼名字？……（她沒反應，你提高音量又問一次）',askRaw:1,ask:'（叫了兩次才睜眼）……石……婉婷……剛剛……多吃了……一顆……肌肉鬆弛劑……',fa:'（勉強睜開眼）……背痛……多吃了……鬆弛劑……',why:'叫名字叫不太醒、一直打瞌睡，加上自述併用肌肉鬆弛劑，是過度鎮靜的危險徵象。應暫緩給藥、立即通報醫師。',epi:['醫師評估後幫石婉婷調整了用藥，也教她哪些藥不能一起吃。','石婉婷回家後一直叫不醒，家人發現後送急診。']})),
+  V(P0({name:'鄭明哲',lk:'mingzhe',birth:'75/12/01',no:'MMT-0166',valid:'116/01/20',last:D(11,28),dose:70,ans:'hold',clue:'last',rule:'R7',lines:'前幾天回南部，沒辦法來喝。',ask:'最後一次喝是上禮拜六吧，這幾天有點流鼻水。',fa:'前幾天回南部都沒喝，最後一次是上禮拜六。',why:'最後服藥 115/11/28，已連續 3 天未服藥，耐受性可能下降，應請醫師重新評估劑量。'}),
+  P0({name:'康永福',lk:'yongfu',birth:'66/09/12',no:'MMT-0033',valid:'116/01/28',last:D(11,28),dose:75,ans:'hold',clue:'last',rule:'R7',lines:'晚安，好久不見。',ask:'前陣子住院幾天，最後一次來喝……好像是上禮拜六。',fa:'住院那幾天都沒來，今天才出院。',why:'系統最後服藥日距今已連續 3 天以上未服藥，耐受性可能下降，應請醫師重新評估劑量。',epi:['康永福經醫師重新評估劑量後，慢慢回到規律服藥。','康永福照原劑量喝下後頭暈想睡，在大廳休息了很久才離開。']})),
+  P0({name:'何柏宇',lk:'boyu',birth:'82/09/16',no:'MMT-0344',valid:'116/01/18',last:D(12,1),dose:60,ans:'give',lines:'（瞳孔看起來小小的）晚安，今天一樣。',askRaw:1,ask:'（馬上抬頭看你）我是何柏宇。昨天有來喝，今天精神還不錯，等等要去接小孩。',fa:'都有準時來，沒喝酒，也沒吃別的藥。',why:'瞳孔小是服用鴉片類藥物常見的現象，單一徵象不代表過量。他叫得醒、對答清楚、資料一致，可以給藥。'}),
+  P0({name:'許雅雯',lk:'yawen',birth:'84/05/27',no:'MMT-0302',valid:'116/01/10',last:D(11,29),dose:40,ans:'give',lines:'這兩天加班沒來，今天一定要喝。',ask:'前天跟昨天都沒來，其他都還好。',fa:'前天跟昨天加班沒來，其他天都有。',why:'連續未服藥 2 天，未達 3 天門檻，資料一致，可以給藥（仍可提醒規律服藥）。'}),
+  V(P0({name:'周俊宏',lk:'junhong',birth:'77/07/07',no:'MMT-0121',valid:'116/02/14',last:D(12,1),ans:'give',lines:'快點快點，我趕著去上大夜班。',ask:'昨天有喝啦，快點給我。',fa:'都有來啦！快點！',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'}),
+  P0({name:'葉書豪',lk:'shuhao',birth:'81/06/06',no:'MMT-0229',valid:'116/02/03',last:D(12,1),ans:'give',lines:'拜託快一點，我機車停紅線。',ask:'昨天有喝，快點好嗎？',fa:'有啦有啦，拜託快一點。',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'})),
+  V(P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',sysBirth:'81/02/05',no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'birth',rule:'R2',lines:'你好，跟平常一樣。',ask:'證件就是我的啊，有什麼問題嗎？',fa:'都有來，沒吃別的藥。',why:'健保卡出生日期與系統不一致，無法確認身分，先不給藥，請個管師查明資料。'}),
+  P0({name:'杜欣怡',lk:'xinyi',birth:'85/11/03',sysBirth:'85/03/11',no:'MMT-0318',valid:'116/01/03',last:D(12,1),dose:50,ans:'deny',clue:'birth',rule:'R2',lines:'晚安，今天比較冷。',ask:'生日？就證件上那個啊。',fa:'都有按時來喔。',why:'健保卡出生日期與系統不一致，無法確認身分，先不給藥，請個管師查明資料。',epi:['個管師查出系統把杜欣怡的生日月日打反了，當天就更正。','生日對不上就放行，後來才發現系統資料有誤，稽核花了很多時間追。']}))
  ]},
  {date:D(12,3),cases:[
-  V(P0({name:'陳秀蘭',lk:'xiulan',birth:'54/03/03',cardName:'李承恩',cardNo:'MMT-0233',sysName:'李承恩',no:'MMT-0233',valid:'116/01/31',last:D(12,2),ans:'deny',clue:'name',rule:'R9',lines:'我是承恩的媽媽，他今天加班走不開，我幫他拿回去喔。',ask:'他很乖的，你就讓我帶回去嘛。',why:'美沙冬須本人當面服用，家屬代領一律拒絕；可請個案本人前來或聯絡個管師。'}),
-  P0({name:'高志遠',lk:'zhiyuan',birth:'69/08/15',cardName:'高志明',cardNo:'MMT-0347',sysName:'高志明',no:'MMT-0347',valid:'116/01/19',last:D(12,2),ans:'deny',clue:'name',rule:'R9',lines:'晚安，這是服藥卡。',askRaw:1,ask:'我是高志遠……卡是我弟的啦，他發燒起不來，我拿回去給他喝。',why:'美沙冬須本人當面服用，家屬代領一律拒絕；可請個案本人前來或聯絡個管師。',epi:['高志明退燒後自己來服藥，個管師也跟兄弟倆說明了不能代領的原因。','代領回去的那杯藥，最後沒有人知道是誰喝掉的。']})),
-  P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,2),dose:45,ans:'give',lines:'今天可以帶回家喝嗎？明天要值早班……',ask:'昨天有來喝，只是明天真的很早。',why:'不同意攜回，但資料正確，可請她在窗口當面服用。'}),
-  P0({name:'謝宗翰',lk:'zonghan',birth:'83/10/10',no:'MMT-0505',site:'他院：示範醫院',cross:'已核准（至 115/12/10）',valid:'116/01/08',last:D(12,2),dose:65,ans:'give',lines:'我在這附近工作，原本在別家醫院喝。',ask:'昨天在這裡喝過，個管師有幫我申請。',why:'他院個案，系統有跨區給藥核准，可以給藥。'}),
-  V(P0({name:'曾雅琪',lk:'yaqi',birth:'87/02/22',no:'MMT-0517',site:'他院：示範醫院',cross:'無核准紀錄',valid:'116/01/12',last:D(12,2),dose:35,ans:'hold',clue:'cross',rule:'R10',lines:'我剛搬來桃園，可以在這裡喝嗎？',ask:'昨天在原本的醫院喝的，還沒問個管師。',why:'他院個案但系統沒有跨區給藥核准，應暫緩，聯絡原院所與醫師辦理。'}),
-  P0({name:'呂冠廷',lk:'guanting',birth:'86/04/25',no:'MMT-0522',site:'他院：示範醫院',cross:'核准已到期（115/11/30）',valid:'116/01/16',last:D(12,2),dose:40,ans:'hold',clue:'cross',rule:'R10',lines:'我在這附近工作，一直都在這裡喝。',ask:'昨天在這裡喝的，核准的事個管師說會處理。',why:'他院個案，跨區給藥核准已到期，應暫緩，聯絡原院所與醫師重新辦理。',epi:['原院所重新送出跨區核准，呂冠廷隔天就能在這裡服藥。','核准到期還繼續給藥，兩家醫院的劑量紀錄對不起來。']})),
-  V(P0({name:'羅志偉',lk:'zhiwei',birth:'76/04/18',no:'MMT-0188',valid:'116/02/20',last:D(12,2),ans:'give',lines:'剛剛停車被開單，心情超差……先喝藥吧。',ask:'都好都好。',why:'資料一致、處方有效、今日未服藥，可以給藥。'}),
-  P0({name:'陶家豪',lk:'jiahao',birth:'82/02/14',no:'MMT-0255',valid:'116/02/25',last:D(12,2),ans:'give',lines:'幹嘛一直盯著我看？……開玩笑的啦。',ask:'昨天有來，今天也很好。',why:'資料一致、處方有效、今日未服藥，可以給藥。'})),
-  V(P0({name:'江美華',lk:'meihua',birth:'72/11/05',no:'MMT-0091',valid:'116/01/25',last:D(12,2),dose:50,ans:'hold',smell:true,clue:'look',rule:'R5',lines:'（靠近窗口時聞到酒味）沒有啦，是漱口水的味道。',ask:'晚餐……配了兩杯而已。',why:'外表看不太出來，但有明顯酒味且承認飲酒，仍應暫緩並通報醫師。'}),
-  P0({name:'孫美惠',lk:'meihui',birth:'74/06/30',no:'MMT-0118',valid:'115/11/29',last:D(12,2),dose:55,ans:'hold',smell:true,clue:'look',rule:'R5',alt:['R3'],lines:'晚安～（說話時有一點酒味）',ask:'晚上聚餐，喝了一點點。',why:'有酒味且承認飲酒，應暫緩並通報醫師；處方也已過期，醫師評估時要一併處理。兩個理由選哪一個都算對。',epi:['孫美惠酒醒後回診，醫師一次處理了喝酒和過期處方兩件事。','孫美惠帶著酒意、用過期處方拿到藥，回家後嗜睡被家人送醫。']})),
-  P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'最近比較忙……可以先讓我帶兩天份回去嗎？',ask:'這兩天都沒喝到，好難受……醫生那邊還沒去。',why:'處方已過期，且不得攜回；應暫緩，請醫師評估開立。'}),
-  P0({name:'張雅婷',lk:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(12,2),ans:'give',lines:'聽說前天有人拿我的證件來？嚇死我了。',ask:'證件前幾天弄丟，昨天才找回來。',why:'這次照片與本人相符、資料一致，可以給藥。'})
+  V(P0({name:'陳秀蘭',lk:'xiulan',birth:'54/03/03',sysName:'李承恩',alt:['R2'],no:'MMT-0233',valid:'116/01/31',last:D(12,2),ans:'deny',clue:'name',rule:'R9',lines:'我是承恩的媽媽，他今天加班走不開，我幫他拿回去喔。',ask:'他很乖的，你就讓我帶回去嘛。',fa:'承恩都有乖乖來，今天是真的走不開啦。',why:'美沙冬須本人當面服用，家屬代領一律拒絕；可請個案本人前來或聯絡個管師。'}),
+  P0({name:'高志遠',lk:'zhiyuan',birth:'69/08/15',sysName:'高志明',alt:['R2'],no:'MMT-0347',valid:'116/01/19',last:D(12,2),ans:'deny',clue:'name',rule:'R9',lines:'晚安，病歷號是 0347。',askRaw:1,ask:'我是高志遠……卡是我弟的啦，他發燒起不來，我拿回去給他喝。',fa:'我弟平常都有來，今天是發燒啦。',why:'美沙冬須本人當面服用，家屬代領一律拒絕；可請個案本人前來或聯絡個管師。',epi:['高志明退燒後自己來服藥，個管師也跟兄弟倆說明了不能代領的原因。','代領回去的那杯藥，最後沒有人知道是誰喝掉的。']})),
+  P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,2),dose:45,ans:'give',lines:'今天可以帶回家喝嗎？明天要值早班……',ask:'昨天有來喝，只是明天真的很早。',fa:'每天都有來，就是明天早班才想帶回家……',why:'不同意攜回，但資料正確，可請她在窗口當面服用。'}),
+  P0({name:'謝宗翰',lk:'zonghan',birth:'83/10/10',no:'MMT-0505',site:'他院：示範醫院',cross:'已核准（至 115/12/10）',valid:'116/01/08',last:D(12,2),dose:65,ans:'give',lines:'我在這附近工作，原本在別家醫院喝。',ask:'昨天在這裡喝過，個管師有幫我申請。',fa:'平常都在這裡喝，昨天也有。',why:'他院個案，系統有跨區給藥核准，可以給藥。'}),
+  V(P0({name:'曾雅琪',lk:'yaqi',birth:'87/02/22',no:'MMT-0517',site:'他院：示範醫院',cross:'無核准紀錄',valid:'116/01/12',last:D(12,2),dose:35,ans:'hold',clue:'cross',rule:'R10',lines:'我剛搬來桃園，可以在這裡喝嗎？',ask:'昨天在原本的醫院喝的，還沒問個管師。',fa:'以前都在原本的醫院喝，昨天也有。',why:'他院個案但系統沒有跨區給藥核准，應暫緩，聯絡原院所與醫師辦理。'}),
+  P0({name:'呂冠廷',lk:'guanting',birth:'86/04/25',no:'MMT-0522',site:'他院：示範醫院',cross:'核准已到期（115/11/30）',valid:'116/01/16',last:D(12,2),dose:40,ans:'hold',clue:'cross',rule:'R10',lines:'我在這附近工作，一直都在這裡喝。',ask:'昨天在這裡喝的，核准的事個管師說會處理。',fa:'天天都在這裡喝，昨天也有。',why:'他院個案，跨區給藥核准已到期，應暫緩，聯絡原院所與醫師重新辦理。',epi:['原院所重新送出跨區核准，呂冠廷隔天就能在這裡服藥。','核准到期還繼續給藥，兩家醫院的劑量紀錄對不起來。']})),
+  V(P0({name:'羅志偉',lk:'zhiwei',birth:'76/04/18',no:'MMT-0188',valid:'116/02/20',last:D(12,2),ans:'give',lines:'剛剛停車被開單，心情超差……先喝藥吧。',ask:'都好都好。',fa:'都有來，酒很久沒碰了。',why:'資料一致、處方有效、今日未服藥，可以給藥。'}),
+  P0({name:'陶家豪',lk:'jiahao',birth:'82/02/14',no:'MMT-0255',valid:'116/02/25',last:D(12,2),ans:'give',lines:'幹嘛一直盯著我看？……開玩笑的啦。',ask:'昨天有來，今天也很好。',fa:'都有啊，幹嘛這樣問。',why:'資料一致、處方有效、今日未服藥，可以給藥。'})),
+  V(P0({name:'江美華',lk:'meihua',birth:'72/11/05',no:'MMT-0091',valid:'116/01/25',last:D(12,2),dose:50,ans:'hold',smell:true,clue:'look',rule:'R5',lines:'（靠近窗口時聞到酒味）沒有啦，是漱口水的味道。',ask:'晚餐……配了兩杯而已。',fa:'晚餐……配了兩杯紅酒而已。',why:'外表看不太出來，但有明顯酒味且承認飲酒，仍應暫緩並通報醫師。'}),
+  P0({name:'孫美惠',lk:'meihui',birth:'74/06/30',no:'MMT-0118',valid:'115/11/29',last:D(12,2),dose:55,ans:'hold',smell:true,clue:'look',rule:'R5',alt:['R3'],lines:'晚安～（說話時有一點酒味）',ask:'晚上聚餐，喝了一點點。',fa:'聚餐喝了一點……還有，處方好像快到期了？',why:'有酒味且承認飲酒，應暫緩並通報醫師；處方也已過期，醫師評估時要一併處理。兩個理由選哪一個都算對。',epi:['孫美惠酒醒後回診，醫師一次處理了喝酒和過期處方兩件事。','孫美惠帶著酒意、用過期處方拿到藥，回家後嗜睡被家人送醫。']})),
+  P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'最近比較忙……可以先讓我帶兩天份回去嗎？',ask:'這兩天都沒喝到，好難受……醫生那邊還沒去。',fa:'這兩天沒喝到，好難受……酒是沒喝啦。',why:'處方已過期，且不得攜回；應暫緩，請醫師評估開立。'}),
+  P0({name:'張雅婷',lk:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(12,2),ans:'give',lines:'聽說前天有人拿我的證件來？嚇死我了。',ask:'證件前幾天弄丟，昨天才找回來。',fa:'都有來，證件找回來就放心多了。',why:'這次照片與本人相符、資料一致，可以給藥。'})
  ]}
 ];
 const MAD=[
@@ -654,21 +654,21 @@ const PRAISE={R1:'擋下冒用身分，藥物沒有流出。',R2:'資料對不�
 /* ---------- 狀態 ---------- */
 let day=0,ci=0,score=0,cp=0,sel=null,found=new Set(),phase='title',slips=[],dayStats=[],cases=[];
 const tries=[0,0,0];  /* 每晚玩了幾次（含重玩），寫進成績碼讓老師看得到 */
-let chk={names:new Set()},tutEv=new Set();  /* 這位病人實際做過的核對；教學已完成的步驟 */
+let chk={},tutEv=new Set(),asked2=false;  /* 這位病人實際做過的核對；教學已完成的步驟 */
 /* 每一位病人蓋章前都要完成的核對（隨規則一晚一晚增加）。結果對但流程漏，一樣開稽核單 */
 const CHK=[
  ['photo','照片與本人',()=>true],
  ['ask','請病人說出姓名',()=>true],
- ['names','三份文件的姓名',()=>true],
- ['no','個案編號',()=>true],
+ ['name','姓名',()=>true],
  ['birth','出生日期',()=>true],
+ ['idno','證號',()=>true],
  ['valid','處方效期',()=>true],
  ['today','今日服藥紀錄',()=>true],
  ['last','最後服藥日',()=>day>=1],
  ['cross','跨區核准',c=>day>=2&&c.site!=='本院']
 ];
-function missing(c){return CHK.filter(k=>k[2](c)&&!(k[0]==='ask'?asked:k[0]==='names'?chk.names.size===3:chk[k[0]])).map(k=>k[1])}
-let tab=0,tabSt=[0,0,0];const compact=()=>matchMedia('(max-width:900px),(max-height:520px)').matches;
+function missing(c){return CHK.filter(k=>k[2](c)&&!(k[0]==='ask'?asked:chk[k[0]])).map(k=>k[1])}
+let tab=0,tabSt=[0,0];const compact=()=>matchMedia('(max-width:900px),(max-height:520px)').matches;
 let waited=0,limit=60,level=0,dayT=0,walkT=1,lastTs=0,react=null,asked=false,freezeUntil=0,pendingNext=null,tut=-1,tutDone=false,snap=null;
 const cv=$('#scene');let cx=cv.getContext('2d'),mc=$('#miniC').getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -684,7 +684,6 @@ function buildDay(d){
   const list=clone(DAYS[d].cases.map(x=>Array.isArray(x)?pick1(x):x));
   for(const c of list){
     c.hasty=HASTY.includes(c.name);
-    if(c.cardName&&!c.sysName&&Math.random()<.5){c.sysName=c.cardName;c.sysNoX=c.cardNo;c.cardName=undefined;c.cardNo=undefined}
     if(c.sysBirth&&Math.random()<.5){const t=c.birth;c.birth=c.sysBirth;c.sysBirth=t}
     if(c.clue==='valid')c.valid=pick1(['115/11/28','115/11/29','115/11/30']);
     if(c.clue==='last'&&c.ans==='hold'){const dd=DAYS[d].date.n;c.last=D(11,30+dd-pick1([3,4,5])-1)}
@@ -857,20 +856,19 @@ function drawWatch(c,t){
 function row(k,label,v,cls=''){return `<div class="row f" data-k="${k}" data-v="${esc(v)}"><span class="k">${label}</span><span class="v ${cls}">${esc(v)}</span></div>`}
 function renderDocs(){
   const c=cur(),dd=DAYS[day].date;
-  const cardName=c.cardName||c.name,cardNo=c.cardNo||c.no,sysName=c.sysName||c.name,sysNo=c.sysNoX||c.no,sysBirth=c.sysBirth||c.birth;
+  const sysName=c.sysName||c.name,sysNo=c.sysNoX||c.no,sysBirth=c.sysBirth||c.birth,idno='A2••••'+c.no.slice(-3),sysId=c.sysId||idno;
   $('#docs').innerHTML=`
   <div class="doc idc" data-i="0"><h3>健保卡<span>遊戲用・虛構</span></h3>
     <div class="idtop"><canvas class="photo f" data-k="photo" width="80" height="96" id="ph" title="照片"></canvas>
-    <div class="rows">${row('name','姓名',c.name)}${row('birth','出生',c.birth)}<div class="row"><span class="k">證號</span><span class="v">A2••••${esc(c.no.slice(-3))}</span></div></div></div></div>
-  <div class="doc card" data-i="1"><h3>美沙冬服藥卡<span>${esc(c.site)}</span></h3>
-    ${row('name','姓名',cardName)}${row('no','個案編號',cardNo)}${row('dose','處方劑量',c.dose+' mg')}${row('valid','有效期限',c.valid)}${row('site','給藥院所',c.site)}</div>
-  <div class="doc sys" data-i="2"><h3>替代治療系統<span>${esc(dd.t)}</span></h3>
-    ${row('name','姓名',sysName)}${row('no','個案編號',sysNo)}${row('birth','出生',sysBirth)}${row('dose','今日劑量',c.dose+' mg')}${row('last','最後服藥',c.last.t)}
-    ${row('today','今日紀錄',c.today,c.today.includes('已')?'warnv':'')}${row('cross','跨區核准',c.cross,/無|到期/.test(c.cross)?'warnv':'')}</div>`;
+    <div class="rows">${row('name','姓名',c.name)}${row('birth','出生',c.birth)}${row('idno','證號',idno)}</div></div></div>
+  <div class="doc sys" data-i="1"><h3>替代治療系統・處方<span>病歷號 ${esc(sysNo)}</span></h3><div class="cols">
+    <div><p class="sub">病人資料</p>${row('name','姓名',sysName)}${row('birth','出生',sysBirth)}${row('idno','證號',sysId)}
+      <p class="sub">服藥紀錄</p>${row('last','最後服藥',c.last.t)}${row('today','今日紀錄',c.today,c.today.includes('已')?'warnv':'')}</div>
+    <div><p class="sub">處方</p>${row('dose','今日劑量',c.dose+' mg')}${row('valid','處方效期',c.valid)}${row('site','給藥院所',c.site)}${row('cross','跨區核准',c.cross,/無|到期/.test(c.cross)?'warnv':'')}</div></div></div>`;
   const ph=$('#ph').getContext('2d');ph.fillStyle='#DCE9E6';ph.fillRect(0,0,80,96);ph.imageSmoothingEnabled=true;ph.drawImage(charCanvas(LOOK[c.photo||c.lk],'normal'),0,0,80,96);
   setTab(tab);bindFields();
 }
-function setTab(i){tab=i;document.querySelectorAll('#docs .doc').forEach(d=>d.classList.toggle('act',+d.dataset.i===i));document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('ok',tabSt[j]===1);b.classList.toggle('bad',tabSt[j]===2);b.textContent=['證件','服藥卡','系統'][j]+(tabSt[j]===2?' ✗':tabSt[j]===1?' ✓':'')})}
+function setTab(i){tab=i;document.querySelectorAll('#docs .doc').forEach(d=>d.classList.toggle('act',+d.dataset.i===i));document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('ok',tabSt[j]===1);b.classList.toggle('bad',tabSt[j]===2);b.textContent=['證件','系統'][j]+(tabSt[j]===2?' ✗':tabSt[j]===1?' ✓':'')})}
 const COMPAT={name:['name'],no:['no'],birth:['birth'],dose:['dose'],photo:['face'],face:['photo'],valid:['date'],last:['date'],today:['date'],date:['valid','last','today'],site:['cross'],cross:['site']};
 function tabHint(k){document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('pulse'));if(!k||!compact())return;const want=COMPAT[k]||[];document.querySelectorAll('#docs .doc').forEach(d=>{const i=+d.dataset.i;if(i===tab)return;if(want.some(w=>d.querySelector('.f[data-k='+w+']')))document.querySelector('#tabs button[data-t="'+i+'"]').classList.add('pulse')})}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(+b.dataset.t));
@@ -881,27 +879,31 @@ cv.dataset.k='face';cv.onclick=()=>pick(cv);
 
 /* ---------- 比對（隨時點兩個欄位） ---------- */
 function logp(t,c=''){const p=document.createElement('p');p.className=c;p.textContent=t;$('#log').prepend(p)}
+/* 點一個欄位就自動和它該比的東西核對：照片配本人、證件資料配系統、日期配今天、院所配跨區核准 */
+const PAIR={photo:'face',name:'name',birth:'birth',idno:'idno',valid:'date',last:'date',today:'date',site:'cross',cross:'site'};
+function partner(el){const p=PAIR[el.dataset.k];if(!p)return null;if(p==='face')return cv;if(p==='date')return $('#hDate');
+  const d=el.closest('#docs .doc'),same=p==='site'||p==='cross';
+  const t=same?d:[...document.querySelectorAll('#docs .doc')].find(x=>x!==d);return t&&t.querySelector('.f[data-k='+p+']')}
 function pick(el){
   if(phase!=='doc'){if(el===cv)skipNow();return}
-  if(!sel){sel=el;el.classList.add('sel');tabHint(el.dataset.k);if(el===cv||el.id==='miniC')logp('已選「本人」，再點一個欄位（例如證件照片）。','t');return}
-  if(sel===el){el.classList.remove('sel');sel=null;tabHint(null);return}
-  const a=sel,b=el;sel=null;a.classList.remove('sel');tabHint(null);
-  const r=judge(a.dataset.k,a.dataset.v,b.dataset.k,b.dataset.v);
-  if(r===null){logp('這兩個欄位無法互相比對：試試同名欄位，或照片配本人、效期配今日。','t');return}
+  if(el===cv||el.id==='miniC'){talk();return}
+  if(el.id==='hDate'){logp('點處方效期、最後服藥或今日紀錄，就會自動和今天比對。','t');return}
+  const b=partner(el);if(!b){logp('這一欄不用核對。','t');return}
+  const a=el,r=judge(a.dataset.k,a.dataset.v,b.dataset.k,b.dataset.v);if(!r)return;
   noteChk(a,b);
-  [a,b].forEach(x=>{if(x!==cv)x.classList.add(r.bad?'bad':'ok');const d=x.closest&&x.closest('#docs .doc');if(d){const i=+d.dataset.i;tabSt[i]=Math.max(tabSt[i],r.bad?2:1)}});setTab(tab);logp(r.t,r.bad?'r':'g');
+  [a,b].forEach(x=>{if(x!==cv&&x.id!=='hDate')x.classList.add(r.bad?'bad':'ok');const d=x.closest&&x.closest('#docs .doc');if(d){const i=+d.dataset.i;tabSt[i]=Math.max(tabSt[i],r.bad?2:1)}});setTab(tab);logp(r.t,r.bad?'r':'g');
   if(r.bad){if(r.key)found.add(r.key);sfx.bad()}else sfx.good();
   coachEvent([a.dataset.k,b.dataset.k].sort().join('+'));
 }
 /* 核對紀錄：記下這位病人實際比對過哪些項目（比對結果對不對另外算） */
 function noteChk(a,b){const ks=[a.dataset.k,b.dataset.k].sort().join('+');
-  if(ks==='face+photo')chk.photo=1;else if(ks==='date+valid')chk.valid=1;else if(ks==='date+today')chk.today=1;else if(ks==='date+last')chk.last=1;else if(ks==='cross+site')chk.cross=1;
-  else if(ks==='no+no'||ks==='birth+birth'){chk[a.dataset.k]=1;if(chk.no&&chk.birth)coachEvent('idchk')}
-  else if(ks==='name+name'){[a,b].forEach(x=>{const d=x.closest&&x.closest('#docs .doc');if(d)chk.names.add(+d.dataset.i)});if(chk.names.size===3)coachEvent('names3')}}
+  const K={'face+photo':'photo','date+valid':'valid','date+today':'today','date+last':'last','cross+site':'cross','name+name':'name','birth+birth':'birth','idno+idno':'idno'}[ks];
+  if(K)chk[K]=1;
+  if(chk.name&&chk.birth&&chk.idno)coachEvent('idchk');if(chk.valid&&chk.today)coachEvent('datechk')}
 function judge(k1,v1,k2,v2){
   const c=cur(),dd=DAYS[day].date,ks=[k1,k2].sort().join('+');
-  if(k1===k2&&['name','no','birth','dose'].includes(k1))return v1===v2?{t:`一致：${v1}`}:{bad:1,key:k1==='no'?'name':k1,t:`不一致：「${v1}」≠「${v2}」`};
-  if(ks==='face+photo')return !c.photo?{t:'照片與本人相符。'}:{bad:1,key:'photo',t:'照片和窗口裡的人完全不像！'};
+  if(k1===k2&&['name','birth','idno'].includes(k1))return v1===v2?{t:`證件與系統一致：${v1}`}:{bad:1,key:k1,t:`證件與系統不一致：「${v1}」≠「${v2}」`};
+  if(ks==='face+photo')return !c.photo?{t:'證件照片與本人相符。'}:{bad:1,key:'photo',t:'照片和窗口裡的人完全不像！'};
   if(ks==='date+valid'){const [y,m,d]=c.valid.split('/').map(Number),vn=y>115?99:(m===11?d-30:d);return vn>=dd.n?{t:`處方有效至 ${c.valid}，今天可用。`}:{bad:1,key:'valid',t:`處方 ${c.valid} 已過期（今天 ${dd.t}）。`}}
   if(ks==='date+last'){const miss=dd.n-c.last.n-1;return miss>=3?{bad:1,key:'last',t:`最後服藥 ${c.last.t}，已連續 ${miss} 天未服藥。`}:{t:`最後服藥 ${c.last.t}，中斷 ${Math.max(0,miss)} 天。`}}
   if(ks==='date+today')return c.today.includes('已')?{bad:1,key:'today',t:`系統顯示今天 ${c.today}！`}:{t:'系統顯示今天尚未服藥。'};
@@ -911,12 +913,10 @@ function judge(k1,v1,k2,v2){
 
 /* ---------- 教學（第一位病人） ---------- */
 const COACH=[
- {t:'先比對照片：點<b>證件上的照片</b>，再點<b>窗口裡的她</b>。',hl:['#ph','#scene','#miniC'],need:'face+photo'},
- {t:'按<b>「詢問病人」</b>，請她自己說出姓名。<b>每一位、每一次</b>都要問。',hl:['#bAsk'],need:'ask'},
- {t:'比對姓名：<b>健保卡、服藥卡、系統</b>三份都要比到。點一個姓名，再點另一份的姓名（手機請切換上方頁籤，會閃的頁籤就是能比對的）。',hl:['.doc.idc .row[data-k=name]','.doc.card .row[data-k=name]','.doc.sys .row[data-k=name]','#tabs [data-t="1"]','#tabs [data-t="2"]'],need:'names3'},
- {t:'再比<b>個案編號</b>（服藥卡↔系統）和<b>出生日期</b>（健保卡↔系統）。',hl:['.doc.card .row[data-k=no]','.doc.sys .row[data-k=no]','.doc.idc .row[data-k=birth]','.doc.sys .row[data-k=birth]','#tabs [data-t="0"]','#tabs [data-t="1"]','#tabs [data-t="2"]'],need:'idchk'},
- {t:'點<b>有效期限</b>，再點頁首的<b>「今日」</b>。',hl:['.doc.card .row[data-k=valid]','#hDate','#tabs [data-t="1"]'],need:'date+valid'},
- {t:'點系統的<b>今日紀錄</b>，再點<b>「今日」</b>，確認今天還沒服藥。',hl:['.doc.sys .row[data-k=today]','#hDate','#tabs [data-t="2"]'],need:'date+today'},
+ {t:'點<b>窗口裡的她</b>跟她說話，請她自己說出姓名。<b>每一位、每一次</b>都要問。（再點一次可以追問近況）',hl:['#scene','#miniC'],need:'ask'},
+ {t:'點<b>證件上的照片</b>，確認是不是本人。',hl:['#ph','#tabs [data-t="0"]'],need:'face+photo'},
+ {t:'點證件的<b>姓名、出生、證號</b>，會自動和系統比對（三個都要點）。',hl:['.doc.idc .row[data-k=name]','.doc.idc .row[data-k=birth]','.doc.idc .row[data-k=idno]','#tabs [data-t="0"]'],need:'idchk'},
+ {t:'在系統點<b>處方效期</b>和<b>今日紀錄</b>，會自動和今天比對。',hl:['.doc.sys .row[data-k=valid]','.doc.sys .row[data-k=today]','#tabs [data-t="1"]'],need:'datechk'},
  {t:'都確認了：按<b>「給藥」</b>蓋章。之後不會再有提示，耐心也會開始倒數。<b>每一位都要做完這幾步再蓋章</b>，章蓋對但步驟漏了，一樣會收到稽核單。',hl:['#acts .give'],need:'act'}
 ];
 function coachShow(){
@@ -949,12 +949,12 @@ function patUI(){
 }
 function goalUI(){const st=dayStats[day];if(!st)return;if(quiet()){$('#hGoal').innerHTML=`目標 稽核 0・客訴 <b class="${st.cp<=1?'goalok':''}">${st.cp}</b>/1　<span style="opacity:.7">結果下班揭曉</span>`;return}const ok=st.bad===0&&st.cp<=1;$('#hGoal').innerHTML=`目標 稽核 <b class="${st.bad===0?'goalok':''}">${st.bad}</b>/0・客訴 <b class="${st.cp<=1?'goalok':''}">${st.cp}</b>/1`}
 function loadCase(){
-  const c=cur();$('#stamp').className='stamp px';tab=0;tabSt=[0,0,0];phase='doc';walkT=reduce?1:0;found=new Set();sel=null;react=null;waited=0;level=0;asked=false;
+  const c=cur();$('#stamp').className='stamp px';tab=0;tabSt=[0,0];phase='doc';walkT=reduce?1:0;found=new Set();sel=null;react=null;waited=0;level=0;asked=false;
   limit=PAT[day]*(c.mood==='drunk'?.7:c.mood==='sleepy'?1.6:1);
   $('#hDay').textContent=day+1;$('#hDateV').textContent=DAYS[day].date.t;$('#hQ').textContent=`${ci+1}/${cases.length}`;scoreUI();$('#hCp').textContent=cp;
   $('#log').innerHTML='';logp(`${c.name}：${c.lines}`,'t');$('#skip').classList.remove('show');
-  meHide();say(c.name+'（自稱）',c.lines);renderDocs();setActs('doc');$('#bAsk').disabled=false;
-  chk={names:new Set()};tutEv=new Set();pend=null;
+  meHide();say(c.name+'（自稱）',c.lines);renderDocs();setActs('doc');
+  chk={};tutEv=new Set();pend=null;asked2=false;
   tut=(day===0&&ci===0&&!tutDone)?0:-1;coachShow();patUI();goalUI();
 }
 function setActs(mode){
@@ -1048,7 +1048,7 @@ let W=null,watchTaught=false;
 function watchStart(c){
   phase='swallow';react=null;const L=LEN[day];
   W={t:0,len:L,dur:DUR[day],grace:GRACE[day],res:false,paused:false,seg:-1,said:{},a0:c.anom?AT[c.anom]*L:0,d0:c.decoy?DT[c.decoy]*L:0};
-  setActs('sw');$('#bAsk').disabled=true;patUI();setTimeout(()=>{if(phase==='swallow')$('#stamp').className='stamp px'},650);
+  setActs('sw');patUI();setTimeout(()=>{if(phase==='swallow')$('#stamp').className='stamp px'},650);
   if(!watchTaught){$('#coach').innerHTML='<b>觀察吞服</b>：盯著病人喝藥、給你看杯子、加水再喝、開口。看到怪動作就按<b>「喊停！」</b>選原因；沒問題就看完，時間到自動放行。';$('#coach').classList.add('show')}
 }
 function aOn(){const c=cur();return c.anom&&W.t>=W.a0&&W.t<W.a0+W.dur}
@@ -1110,7 +1110,7 @@ function leave(){
 }
 function advance(){pendingNext=null;$('#skip').classList.remove('show');ci++;if(ci>=cases.length)endDay();else{loadCase();if(compact()&&day===0&&ci===1)notesPanel()}}
 function next(){
-  if(phase!=='gone')phase='done';$('#acts').querySelectorAll('button').forEach(b=>b.disabled=true);$('#bAsk').disabled=true;scoreUI();$('#hCp').textContent=cp;
+  if(phase!=='gone')phase='done';$('#acts').querySelectorAll('button').forEach(b=>b.disabled=true);scoreUI();$('#hCp').textContent=cp;
   $('#skip').classList.add('show');clearTimeout(pendingNext);pendingNext=setTimeout(advance,reduce?600:1500);
 }
 function skipNow(){if(pendingNext&&(phase==='done'||phase==='gone')){clearTimeout(pendingNext);advance()}}
@@ -1209,7 +1209,7 @@ const EPI=[
  {m:r=>r.name==='林小晴',ok:'林小晴三個月後轉成正職，下班仍準時來服藥。她說，窗口每次都把她當普通人看待。',bad:'林小晴有一晚在窗口被耽誤，之後來服藥的時間變得不太固定，個管師正在追蹤。'},
  {m:r=>r.c&&r.c.lk==='fake',ok:'冒用張雅婷證件的人沒拿到藥。張雅婷補辦了證件，治療沒有中斷。',bad:'那晚有人用張雅婷的證件領走一杯藥。她知道後很害怕，請個管師加強身分確認。'},
  {m:r=>r.name==='黃建國',ok:'黃建國沒拿到第二杯。他後來坦白是想多喝一點撐過夜班，醫師和他討論後調整了劑量。',bad:'黃建國那天喝了兩杯，當晚嗜睡送急診觀察，幸好沒事。'},
- {m:r=>r.name==='吳美玲',ok:'吳美玲拿回自己的服藥卡，姊妹倆的卡片從此分開保管。',bad:'吳美玲用姊姊的卡領藥，兩人的服藥紀錄混在一起，個管師花了好幾天才釐清。'},
+ {m:r=>r.name==='吳美玲',ok:'個管師幫吳美玲確認了自己的病歷號，姊妹倆的資料從此不再搞混。',bad:'吳美玲用姊姊的病歷號領藥，兩人的服藥紀錄混在一起，個管師花了好幾天才釐清。'},
  {m:r=>r.name==='劉家銘',ok:'劉家銘隔天酒醒後回來服藥，開始參加減酒團體。',bad:'酒精加上美沙冬，劉家銘回家路上差點在機車上睡著。'},
  {m:r=>r.name==='蔡宜蓁',ok:'醫師評估後調整了蔡宜蓁的用藥。她後來說，謝謝那天窗口叫住她。',bad:'蔡宜蓁回家後呼吸變得很慢，被室友發現送醫。'},
  {m:r=>r.name==='鄭明哲',ok:'鄭明哲經醫師重新評估劑量後，慢慢回到規律服藥。',bad:'鄭明哲照原劑量喝下後頭暈想睡，在大廳休息了很久才離開。'},
@@ -1238,7 +1238,7 @@ function final(auditOk){
   const pmN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.miss&&r.miss.length).length:0),0);
   const wyN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.badWhy).length:0),0);
   const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜理由錯 ${wyN}｜漏看 ${missed}｜誤喊停 ${fs}｜盤點 ${auditOk?'對':'錯'}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
-  const TQ={R1:'照片和本人看起來不太像時，你會怎麼開口確認，才不會讓病人覺得被冒犯？',R2:'證件、服藥卡、系統三者資料不一致時，誰負責查明？查明前你會怎麼跟病人說？',R3:'處方過期但病人說「醫師明天才在」，你會怎麼安排，讓他今天不至於斷藥？',R4:'系統顯示已服藥，病人卻堅持沒喝過，你會怎麼處理？',R5:'聞到酒味但病人否認喝酒，你會用什麼客觀依據說服他暫緩？',R6:'病人看起來很睏，可能是哪些原因？為什麼要先暫緩、通報醫師？',R7:'連續幾天沒來服藥，為什麼不能直接照原劑量給？',R8:'你漏看的那個動作，在真實窗口還可能長什麼樣子？要站在哪裡、看哪裡才不會漏？'};
+  const TQ={R1:'照片和本人看起來不太像時，你會怎麼開口確認，才不會讓病人覺得被冒犯？',R2:'證件和系統資料不一致時，誰負責查明？查明前你會怎麼跟病人說？',R3:'處方過期但病人說「醫師明天才在」，你會怎麼安排，讓他今天不至於斷藥？',R4:'系統顯示已服藥，病人卻堅持沒喝過，你會怎麼處理？',R5:'聞到酒味但病人否認喝酒，你會用什麼客觀依據說服他暫緩？',R6:'病人看起來很睏，可能是哪些原因？為什麼要先暫緩、通報醫師？',R7:'連續幾天沒來服藥，為什麼不能直接照原劑量給？',R8:'你漏看的那個動作，在真實窗口還可能長什麼樣子？要站在哪裡、看哪裡才不會漏？'};
   const qs=[top&&TQ[top],'病人說「我很急，昨天別間給過了」，你會怎麼回？','監督服藥是為了安全，不是懲罰。站在窗口時，你會怎麼做，讓病人覺得被尊重？','病人越罵越兇時，你有沒有想跳過某個步驟？哪些步驟絕對不能省？','「暫緩」和「拒絕」的差別是什麼？要怎麼說明，才能降低衝突？'].filter(Boolean);
   const tot={ok:0,safe:0,swallow:0,blocked:[]};dayStats.forEach(s=>{if(!s)return;tot.safe+=s.safe;tot.swallow+=s.swallow;tot.blocked=tot.blocked.concat(s.blocked)});
   show(`<h2 class="px">三晚值班結束</h2><p class="big px">${score}<span style="font-size:20px"> / ${max}</span></p><div class="stats"><span>稱號<b>${title}</b></span><span>盤點題<b>${auditOk?'答對':'答錯'}</b></span><span>稽核單<b>${slips.filter(s=>!s.cp).length} 張</b></span><span>客訴<b>${cp} 件</b></span></div>
@@ -1255,7 +1255,7 @@ function final(auditOk){
 }
 function titleScreen(){
   show(`<h2 class="px">窗口守門人：美沙冬給藥窗口的三個夜晚</h2><canvas class="titlepic" id="tp" width="640" height="200"></canvas>
-  <p>雨夜的晚間門診，你是今晚值班的<b>藥師</b>，坐在美沙冬給藥窗口：核對證件、服藥卡與系統，觀察病人，蓋下<b>給藥</b>、<b>暫緩</b>或<b>拒絕</b>。病人等太久會生氣、大罵，最後留下客訴。</p>
+  <p>雨夜的晚間門診，你是今晚值班的<b>藥師</b>，坐在美沙冬給藥窗口：核對證件與系統處方，觀察病人，蓋下<b>給藥</b>、<b>暫緩</b>或<b>拒絕</b>。病人等太久會生氣、大罵，最後留下客訴。</p>
   <div class="btns"><button id="go">上班打卡</button><span class="hint" style="align-self:center">第一位病人會帶你做一次。鍵盤：1／2／3 蓋章、空白鍵喊停、R 規則手冊。</span></div><p class="hint">角色、姓名、證件與病歷皆為虛構；規則天數與流程為教學示例。各院的給藥人員（藥師或護理師）與流程不同，實際依各院作業規範。</p>`);
   const t=$('#tp').getContext('2d');t.fillStyle='#3B2F2A';t.fillRect(0,0,640,200);
   const lamp=t.createRadialGradient(320,0,10,320,0,300);lamp.addColorStop(0,'rgba(242,208,164,.35)');lamp.addColorStop(1,'rgba(242,208,164,0)');t.fillStyle=lamp;t.fillRect(0,0,640,200);
@@ -1268,8 +1268,18 @@ function titleScreen(){
 $('#bRule').onclick=()=>{show(`<h2 class="px">規則手冊</h2>${rulesHtml(day+1)}<p class="hint">天數與流程為教學示例，實際依各院作業規範。翻手冊時病人的耐心會暫停。</p><div class="btns"><button id="cl">關閉</button></div>`);$('#cl').onclick=hide};
 $('#bLog').onclick=()=>{show(`<h2 class="px">比對紀錄與對話</h2><div class="log" style="max-height:none">${$('#log').innerHTML}</div><p class="hint">看紀錄時病人的耐心會暫停。</p><div class="btns"><button id="cl">關閉</button></div>`);$('#cl').onclick=hide};
 function notesPanel(){const nr=RULES.filter(r=>r.day===day+1);show(`<h2 class="px">第 ${day+1} 晚的規則便條</h2><ol>${nr.map(r=>`<li><b>${r.t}</b>：${esc(r.x)}</li>`).join('')}</ol>${day===1?'<p class="meaning"><b>從今晚起是正式值班</b>：蓋章和喊停後不會再提示對錯，分數也先藏起來，下班稽核時一次揭曉。</p>':''}<p class="hint">隨時可以按「手冊」再看。看便條時耐心暫停。</p><div class="btns"><button id="cl">開始</button></div>`);$('#cl').onclick=hide}
-$('#bAsk').onclick=()=>{
-  if(phase!=='doc'||asked)return;const c=cur();asked=true;$('#bAsk').disabled=true;coachEvent('ask');
+/* 點窗口裡的病人：第一次請他說姓名，第二次追問近況（喝酒、吃藥、有沒有按時來），之後就不再問 */
+const FA={give:'都有按時來，沒喝酒，也沒吃別的藥。',hold:'嗯……還好吧。',deny:'有啊，都正常啦。'};
+const FQ='最近有按時來喝嗎？今天有沒有喝酒，或吃其他的藥？';
+function talk(){
+  if(phase!=='doc')return;const c=cur();
+  if(asked){
+    if(asked2){logp('該問的都問過了。','t');return}
+    asked2=true;const fa=c.fa||FA[c.ans];logp(`你：${FQ}`,'t');
+    if(c.hasty){waited=Math.min(limit*.97,waited+limit*.2);logp(`${c.name}：${fa}（越來越不耐煩）`,'r');qa(FQ,c.name,fa+'……問完了沒？',true);sfx.mad(1)}
+    else{logp(`${c.name}：${fa}`,'t');qa(FQ,c.name,fa)}
+    const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();return}
+  asked=true;coachEvent('ask');
   const q=c.q||'請問您叫什麼名字？今天狀況怎麼樣？',ans=idAns(c);logp(`你：${q}`,'t');
   if(c.hasty){waited=Math.min(limit*.97,waited+limit*.2);logp(`${c.name}：${ans}（看起來更不耐煩了）`,'r');qa(q,c.name,ans+'……還要問什麼？快點啦！',true);sfx.mad(1)}
   else{waited=Math.max(0,waited-limit*.12);logp(`${c.name}：${ans}`,'t');qa(q,c.name,ans)}

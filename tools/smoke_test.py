@@ -13,17 +13,12 @@ SHOTS = pathlib.Path(__file__).resolve().parent / 'shots'
 SHOTS.mkdir(exist_ok=True)
 fail = []
 
-# 每一位病人蓋章前都要做的核對（和遊戲的 CHK 一致）：
-# 照片配本人、詢問姓名、三份姓名、個案編號、出生日期、效期配今日、今日紀錄配今日、最後服藥配今日、給藥院所配跨區核准
-CHECKS = ['#ph', '#scene', '#bAsk',
-          '.doc.idc .row[data-k=name]', '.doc.card .row[data-k=name]',
-          '.doc.card .row[data-k=name]', '.doc.sys .row[data-k=name]',
-          '.doc.card .row[data-k=no]', '.doc.sys .row[data-k=no]',
-          '.doc.idc .row[data-k=birth]', '.doc.sys .row[data-k=birth]',
-          '.doc.card .row[data-k=valid]', '#hDate',
-          '.doc.sys .row[data-k=today]', '#hDate',
-          '.doc.sys .row[data-k=last]', '#hDate',
-          '.doc.card .row[data-k=site]', '.doc.sys .row[data-k=cross]']
+# 每一位病人蓋章前都要做的核對（和遊戲的 CHK 一致）：點一個欄位就會自動核對
+# 點病人說話（請他說姓名）、再點一次追問、照片、證件姓名／出生／證號、處方效期、今日紀錄、最後服藥、跨區核准
+CHECKS = ['#scene', '#scene', '#ph',
+          '.doc.idc .row[data-k=name]', '.doc.idc .row[data-k=birth]', '.doc.idc .row[data-k=idno]',
+          '.doc.sys .row[data-k=valid]', '.doc.sys .row[data-k=today]',
+          '.doc.sys .row[data-k=last]', '.doc.sys .row[data-k=cross]']
 
 def do_checks(pg, clk):
     for s in CHECKS:
@@ -85,19 +80,13 @@ def mobile(p):
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(900)
         pg.tap('#go'); pg.wait_for_timeout(900)
-        pg.tap('#ph'); pg.tap('#scene'); pg.wait_for_timeout(80)
-        pg.tap('#bAsk'); pg.wait_for_timeout(1000)
-        pg.tap('#tabs [data-t="0"]'); pg.tap('.doc.idc .row[data-k=name]')
-        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.card .row[data-k=name]')
-        pg.tap('.doc.card .row[data-k=name]')
-        pg.tap('#tabs [data-t="2"]'); pg.tap('.doc.sys .row[data-k=name]')
-        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.card .row[data-k=no]'); pg.tap('#tabs [data-t="2"]'); pg.tap('.doc.sys .row[data-k=no]')
-        pg.tap('#tabs [data-t="0"]'); pg.tap('.doc.idc .row[data-k=birth]'); pg.tap('#tabs [data-t="2"]'); pg.tap('.doc.sys .row[data-k=birth]')
-        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.card .row[data-k=valid]'); pg.tap('#hDate')
-        pg.tap('#tabs [data-t="2"]'); pg.tap('.doc.sys .row[data-k=today]'); pg.tap('#hDate'); pg.wait_for_timeout(80)
+        pg.tap('#scene'); pg.wait_for_timeout(1000)                     # 點病人：請她說姓名
+        pg.tap('#tabs [data-t="0"]'); pg.tap('#ph')
+        pg.tap('.doc.idc .row[data-k=name]'); pg.tap('.doc.idc .row[data-k=birth]'); pg.tap('.doc.idc .row[data-k=idno]')
+        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.sys .row[data-k=valid]'); pg.tap('.doc.sys .row[data-k=today]'); pg.wait_for_timeout(80)
         # 教學走完才會出現在可以蓋章的步驟
         tut = pg.evaluate('window.__wg().tut')
-        if tut != 6: fail.append(f'手機 {tag} 教學沒有走到蓋章那一步（停在第 {tut + 1} 步）')
+        if tut != 4: fail.append(f'手機 {tag} 教學沒有走到蓋章那一步（停在第 {tut + 1} 步）')
         pg.tap('#acts .give'); pg.wait_for_timeout(1500)
         pg.screenshot(path=str(SHOTS / f'phone_{tag}.png'))
         h = pg.evaluate('document.documentElement.scrollHeight'); vh = pg.evaluate('innerHeight')
