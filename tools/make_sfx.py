@@ -1,5 +1,5 @@
-# 預先製作遊戲音效：等一下（喊停）、抓到了、咦（喊錯）、後日談翻頁
-# 「等一下！」「抓到了！」「咦？」會疊上台灣中文人聲：重擊先出、人聲緊接。
+# 預先製作遊戲音效：等一下（喊停）、抓到了、欸（喊錯）、後日談翻頁
+# 「等一下！」「抓到了！」「欸？」會疊上台灣中文人聲：重擊先出、人聲緊接。
 # 人聲用 edge-tts 取得微軟台灣中文神經語音（和 Azure 同一組聲音，不需要金鑰），
 # 抓下來存在 tools/voice/，之後重跑就不必連網；遊戲執行時不合成語音。
 #
@@ -33,9 +33,9 @@ if '--voice' in args:
 # delay：人聲比音效晚幾秒進場　gain：人聲音量　duck：人聲出聲時音效壓低到幾成
 # pitch 一律不動：神經語音被移調之後會有金屬感，聽起來很假。要更急只調 rate。
 LINES = {
-    'stop':  dict(text='等一下！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.12, gain=1.00, duck=0.40),
-    'catch': dict(text='抓到了！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.10, gain=0.95, duck=0.40),
-    'oops':  dict(text='咦？',      rate='+0%',  volume='+10%', pitch='+0Hz', delay=0.08, gain=1.00, duck=0.35),
+    'stop':  dict(text='等一下！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.12, gain=1.00, duck=0.15),
+    'catch': dict(text='抓到了！',  rate='+10%', volume='+10%', pitch='+0Hz', delay=0.10, gain=0.95, duck=0.18),
+    'oops':  dict(text='欸？',      rate='+0%',  volume='+10%', pitch='+0Hz', delay=0.08, gain=1.00, duck=0.15),
 }
 
 # 人聲加工的強度。神經語音本身已經夠自然，加工太重反而會變得又扁又假，
@@ -45,6 +45,7 @@ EQ_HI = 0.25        # 中高頻補多少（0 = 完全不補）
 CMP_THR, CMP_RATIO = 0.35, 3.0   # 壓縮門檻與比例（門檻越低、比例越大就壓得越扁）
 SLAP_MS, SLAP_G = 0, 0.0         # 短回音的延遲毫秒與音量（0 = 不加）
 REV_SEC, REV_MIX = 0.35, 0.10    # 殘響長度與比重
+BED = 0.70          # 音效在混音裡的基本音量（人聲是主角，音效只是襯底）
 
 def ffmpeg_bin():
     """找 ffmpeg：環境變數 FFMPEG → PATH → 幾個常見安裝位置"""
@@ -164,10 +165,11 @@ def speech_span(v, thr=0.10):
     idx = np.where(r > r.max() * thr)[0]
     return (idx[0] * h, (idx[-1] + 1) * h) if len(idx) else (0, len(v))
 
-def layer(base, voice, delay, duck=0.45):
-    """重擊先出、人聲緊接；人聲出聲那段把音效壓低（側鏈），讓字句聽得清楚"""
+def layer(base, voice, delay, duck=0.20):
+    """重擊先出、人聲緊接；人聲出聲那段把音效壓得很低（側鏈），不要蓋到字句。
+    壓低是從人聲進場前 30 毫秒才開始，所以重擊最前面那一下的衝擊力還留著。"""
     d = int(SR * delay); n = max(len(base), d + len(voice))
-    b = np.zeros(n); b[:len(base)] = base * 0.8
+    b = np.zeros(n); b[:len(base)] = base * BED
     s, e = speech_span(voice); s += d; e = min(n, e + d)
     g = np.ones(n); g[s:e] = duck                      # 壓低的區間只涵蓋人聲，不含殘響尾巴
     r = int(SR * 0.03)                                 # 兩端各 30 毫秒斜坡，避免音量跳動
@@ -198,7 +200,7 @@ out += lowpass(ch, 4000) * env(n, .01, .5) * 0.25
 out += lowpass(np.random.randn(n), 6000) * np.exp(-np.arange(n) / SR * 40) * 0.3
 hits['catch'] = reverb(out, 1.2, .3)
 
-# 3) 咦？：洩氣下滑音
+# 3) 欸？：洩氣下滑音
 D = 0.9; n = int(SR * D); t = np.arange(n) / SR
 f = 330 * np.exp(-t * 1.4); ph = 2 * np.cumsum(np.pi * f / SR)
 wah = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)) * np.minimum(1, t / 0.02) * np.exp(-t * 2.2)
