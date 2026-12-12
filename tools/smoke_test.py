@@ -13,14 +13,27 @@ SHOTS = pathlib.Path(__file__).resolve().parent / 'shots'
 SHOTS.mkdir(exist_ok=True)
 fail = []
 
-def tutorial(pg, clk):
-    # 第一位病人是教學關，依序點：照片 → 本人 → 兩邊姓名 → 效期 → 今日，再給藥
-    clk('#go'); pg.wait_for_timeout(900)
-    for s in ['#ph', '#scene', '.doc.card .row[data-k=name]', '.doc.sys .row[data-k=name]',
-              '.doc.card .row[data-k=valid]', '#hDate']:
+# 每一位病人蓋章前都要做的核對（和遊戲的 CHK 一致）：
+# 照片配本人、詢問姓名、三份姓名、效期配今日、今日紀錄配今日、最後服藥配今日、給藥院所配跨區核准
+CHECKS = ['#ph', '#scene', '#bAsk',
+          '.doc.idc .row[data-k=name]', '.doc.card .row[data-k=name]',
+          '.doc.card .row[data-k=name]', '.doc.sys .row[data-k=name]',
+          '.doc.card .row[data-k=valid]', '#hDate',
+          '.doc.sys .row[data-k=today]', '#hDate',
+          '.doc.sys .row[data-k=last]', '#hDate',
+          '.doc.card .row[data-k=site]', '.doc.sys .row[data-k=cross]']
+
+def do_checks(pg, clk):
+    for s in CHECKS:
         try: clk(s)
         except Exception: pass
-        pg.wait_for_timeout(80)
+        pg.wait_for_timeout(60)
+    pg.wait_for_timeout(1000)          # 等病人回答完姓名
+
+def tutorial(pg, clk):
+    # 第一位病人是教學關：照流程核對完再給藥
+    clk('#go'); pg.wait_for_timeout(900)
+    do_checks(pg, clk)
 
 def desktop(p):
     for W, H in [(1366, 768), (1920, 1080)]:
@@ -37,6 +50,7 @@ def desktop(p):
                 while not pg.is_visible('#ov.show'):
                     st = pg.evaluate('window.__wg()')
                     if st['phase'] == 'doc':
+                        do_checks(pg, pg.click)
                         pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(250)
                         st = pg.evaluate('window.__wg()')
                         while st['phase'] == 'swallow':
@@ -52,7 +66,9 @@ def desktop(p):
                 pg.click('#go'); pg.wait_for_timeout(700)
             pg.click('.choice[data-o="c"]'); pg.wait_for_timeout(1500)
             pg.screenshot(path=str(SHOTS / 'final.png'), full_page=True)
-            print('成績碼：', pg.inner_text('#code'))
+            code = pg.inner_text('#code'); print('成績碼：', code)
+            # 照流程做完的玩家不應該有任何流程漏核
+            if '流程漏核 0' not in code: fail.append(f'照流程核對仍被記流程漏核：{code}')
         if errs: fail.append(f'電腦 {W}×{H} 錯誤：{errs}')
         print(f'電腦 {W}×{H}：頁高 {h}，錯誤 {len(errs)}')
         b.close()
@@ -65,9 +81,16 @@ def mobile(p):
         pg.goto(URL); pg.wait_for_timeout(900)
         pg.tap('#go'); pg.wait_for_timeout(900)
         pg.tap('#ph'); pg.tap('#scene'); pg.wait_for_timeout(80)
+        pg.tap('#bAsk'); pg.wait_for_timeout(1000)
+        pg.tap('#tabs [data-t="0"]'); pg.tap('.doc.idc .row[data-k=name]')
         pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.card .row[data-k=name]')
+        pg.tap('.doc.card .row[data-k=name]')
         pg.tap('#tabs [data-t="2"]'); pg.tap('.doc.sys .row[data-k=name]')
-        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.card .row[data-k=valid]'); pg.tap('#hDate'); pg.wait_for_timeout(80)
+        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.card .row[data-k=valid]'); pg.tap('#hDate')
+        pg.tap('#tabs [data-t="2"]'); pg.tap('.doc.sys .row[data-k=today]'); pg.tap('#hDate'); pg.wait_for_timeout(80)
+        # 教學走完才會出現在可以蓋章的步驟
+        tut = pg.evaluate('window.__wg().tut')
+        if tut != 5: fail.append(f'手機 {tag} 教學沒有走到蓋章那一步（停在第 {tut + 1} 步）')
         pg.tap('#acts .give'); pg.wait_for_timeout(1500)
         pg.screenshot(path=str(SHOTS / f'phone_{tag}.png'))
         h = pg.evaluate('document.documentElement.scrollHeight'); vh = pg.evaluate('innerHeight')
