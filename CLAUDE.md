@@ -7,7 +7,8 @@
 - `index.html`：遊戲本體。HTML、CSS、JavaScript、嵌入的音效全在這一個檔案裡，**維持單檔**，不要拆成多個檔案，也不要加建置流程。
 - `tools/smoke_test.py`：自動試玩測試。每次改完都要跑。
 - `HANDOFF.md`：移交清單（現況、程式地圖、待辦、待確認事項）。
-- `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、咦、鐘聲）。
+- `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、咦、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。
+- `tools/voice/`：TTS 抓下來的人聲原始檔（男女各一套），重跑不必連網，要保留。
 - `.nojekyll`：讓 GitHub Pages 直接提供檔案，不要刪。
 - 線上版：https://rockyang0826.github.io/window-guard/ （推送到 main 後約 1–2 分鐘生效）
 
