@@ -100,9 +100,10 @@ def save(name, x):
 # ── 人聲 ──────────────────────────────────────────────────────────────
 def tts(key, cfg):
     """向 edge-tts 要一段語音，存成 tools/voice/<key>_<語音>.mp3（已存在就直接用）"""
-    # 檔名帶上語氣參數，改了語速音高才不會沿用舊的快取
+    # 檔名帶上台詞與語氣參數，改了台詞或語速音高才不會沿用舊的快取
+    word = re.sub(r'[^0-9A-Za-z\u4e00-\u9fff]', '', cfg['text'])      # 去掉標點，只留字
     tag = (cfg['rate'] + cfg['volume'] + cfg['pitch']).replace('%', '').replace('+', '')
-    out = VOICE_DIR / f'{key}_{VOICE}_{tag}.mp3'
+    out = VOICE_DIR / f'{key}_{VOICE}_{word}_{tag}.mp3'
     if out.exists() and out.stat().st_size > 0 and not REFRESH:
         return out
     import edge_tts
