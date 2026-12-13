@@ -189,7 +189,7 @@
 - 觀察吞服的手臂：`tools/make_body.py` 用 ComfyUI 把每位肖像兩側的手臂抹掉，只存兩條側邊（`WG_BODY`，32 位共約 18 KB）；
   `tools/make_arms.py` 生成共用的完整手臂姿勢（`WG_ARMS`，約 12 KB），都畫在病人的左手（畫面右側），右手在遊戲裡以 x=320 翻轉。
   姿勢的杯子位置記在每張圖的資料（`cup`、喝藥的杯口液面 `liq`），破綻常數（`MOUTH0`、`RING`、`OWNPOS`、`STAIN`）沒有改。
-  藏杯時杯子先停在胸前（紅圈右上緣），再放低進到紅圈中央。戴口罩的角色打哈欠不畫張開的嘴；喝藥時杯子會疊在口罩上（舊版就如此）。
+  藏杯：從破綻開始，杯子一直拿在櫃台下方、整段都在紅圈裡，破綻結束後才不見。咳嗽誘餌是一手握拳掩嘴、身體微微前傾、旁邊有咳嗽符號，另一手的杯子停在胸前不靠近嘴。戴口罩的角色打哈欠不畫張開的嘴；喝藥時杯子會疊在口罩上（舊版就如此）。
   檢查工具：`python tools/watch_frames.py --overview`（全部角色的各動作一覽）、`python tools/watch_compare.py 角色 --vers=舊:a.html,新:index.html`（並排對照）。
 - 新增角色：先在 `LOOK` 加外觀，再開 ComfyUI 跑 `python tools/make_portraits.py`（只補沒有圖的）→ `--embed`，接著 `python tools/make_body.py`（只補沒有身體層的）→ `--embed`。沒有身體層的角色仍能玩，手臂退回程式繪製。重跑沒有 ComfyUI 就不能生圖，但 `--embed` 不需要。
 - 預製音效是程式合成的；若太小聲或太突兀，先調 `index.html` 的 `duckMus` 深淺，再動 `tools/make_sfx.py`。

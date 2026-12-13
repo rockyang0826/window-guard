@@ -262,6 +262,8 @@ def gen(name, base, seed, denoise=.58):
     big = inpaint(init, m, pos, NEG, seed, denoise)
     return big, box, reg, anchor
 
+SKIN_LEVELS = (.74, .86, .94, 1.0)     # 皮膚的陰影淺一點，暗了會變灰
+
 def extract(big, box, reg, anchor, keep_cup=False, levels=(.62, .78, .9, 1.0)):
     """把生成結果拆成固定色、皮膚明暗、袖子明暗三層，裁到最小範圍"""
     x0, y0, x1, y1 = box
@@ -271,21 +273,35 @@ def extract(big, box, reg, anchor, keep_cup=False, levels=(.62, .78, .9, 1.0)):
     full = np.zeros((280, 640, 3)); full[y0:y1, x0:x1] = small
     m = reg > 0
     lum = (full * [.3, .59, .11]).sum(2)
-    dark = m & (lum < 72)
+    sat = full.max(2) - full.min(2)
+    dark = m & ((lum < 72) | ((lum < 120) & (sat < 45)))     # 描邊和描邊旁邊的灰色過渡像素
     # 內部描邊（指縫、袖口）：亮度低的像素歸到固定色層，顏色統一成描邊色
     fix = np.zeros((280, 640, 4), np.uint8)
     fx = m & ((reg == FIX) | dark)
     fix[fx, :3] = full[fx].astype(np.uint8); fix[dark, :3] = OLC; fix[fx, 3] = 255
     shades = {}
+    # 皮膚／袖子依「生成出來的顏色」重新分類，不照底稿：模型常把袖口畫進底稿的皮膚區（或反過來），
+    # 照底稿上色會變成手腕一圈灰褐色。示範角色的皮膚偏粉（藍色比例高）、毛衣偏橘（藍色比例低）。
+    body = m & ~dark & ((reg == SKIN) | (reg == SLEEVE))
+    bf = full[..., 2] / np.maximum(full.sum(2), 1)
+    reg = reg.copy(); reg[body & (bf > .215)] = SKIN; reg[body & (bf <= .215)] = SLEEVE
+    # 零星的皮膚像素（四周鄰居不到 2 個皮膚）併回袖子，反之亦然
+    for A, B in ((SKIN, SLEEVE), (SLEEVE, SKIN)):
+        isA = reg == A; n = np.zeros(reg.shape, int)
+        n[1:] += isA[:-1]; n[:-1] += isA[1:]; n[:, 1:] += isA[:, :-1]; n[:, :-1] += isA[:, 1:]
+        reg[isA & (n < 2) & body] = B
     for R in (SKIN, SLEEVE):
         rr = (reg == R) & ~dark
         g = np.zeros((280, 640, 2), np.uint8)
         if rr.any():
             ref = np.percentile(lum[rr], 88)
             v = np.clip(lum / max(ref, 1), 0, 1)
-            q = np.array(levels); v = q[np.abs(v[..., None] - q).argmin(-1)]
+            q = np.array(SKIN_LEVELS if R == SKIN else levels); v = q[np.abs(v[..., None] - q).argmin(-1)]
             g[rr, 0] = (v[rr] * 255).astype(np.uint8); g[rr, 1] = 255
         shades[R] = g
+    # 皮膚的陰影偏暖（紅色留得多、藍色掉得快），上色後才不會變灰
+    sk = shades[SKIN][..., 0].astype(float) / 255
+    skin_rgb = np.dstack([sk, sk ** 1.5, sk ** 1.9]) * 255
     # 外框 1px 描邊
     edge = np.zeros_like(m)
     edge[:, 1:] |= m[:, :-1]; edge[:, :-1] |= m[:, 1:]; edge[1:, :] |= m[:-1, :]; edge[:-1, :] |= m[1:, :]
@@ -298,7 +314,8 @@ def extract(big, box, reg, anchor, keep_cup=False, levels=(.62, .78, .9, 1.0)):
     atlas.paste(Image.fromarray(fix[by0:by1, bx0:bx1], 'RGBA'), (0, 0))
     for i, R in enumerate((SKIN, SLEEVE)):
         g = shades[R][by0:by1, bx0:bx1]
-        atlas.paste(Image.fromarray(np.dstack([g[..., 0]] * 3 + [g[..., 1]]), 'RGBA'), (w * (i + 1), 0))
+        rgb = skin_rgb[by0:by1, bx0:bx1].astype(np.uint8) if R == SKIN else np.dstack([g[..., 0]] * 3)
+        atlas.paste(Image.fromarray(np.dstack([rgb, g[..., 1]]), 'RGBA'), (w * (i + 1), 0))
     return atlas, [int(bx0 - anchor[0]), int(by0 - anchor[1]), int(w), int(h)]
 
 def hexrgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
