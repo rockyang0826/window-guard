@@ -8,12 +8,14 @@
 - `tools/smoke_test.py`：自動試玩測試。每次改完都要跑。
 - `HANDOFF.md`：移交清單（現況、程式地圖、待辦、待確認事項）。
 - `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、欸、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。**動音效前先讀 `HANDOFF.md` 的「聲音設計方向」**。
-- `tools/make_portraits.py`：用本機 ComfyUI（StabilityMatrix，模型 waiIllustrious SDXL）生成病人立繪並嵌回遊戲。
-  先開 ComfyUI（指令在腳本開頭），`python tools/make_portraits.py` 只補還沒有圖的角色，`--embed` 寫回 `index.html`，`--sheet` 出總覽圖。
-  新角色要先加在 `LOOK`；表情不另外生成，由遊戲的 `moodOver` 疊加。冒用者（`fake`）和本人（`yating`）必須一眼分得出來。
-- `tools/portraits/`：生成好的立繪（每位一張 WebP），重新嵌入不必再跑模型，要保留。
-- `tools/make_body.py`、`tools/make_arms.py`：觀察吞服的「身體＋手臂分層」。`make_body.py` 把肖像兩側的手臂抹掉（新角色也要跑），`make_arms.py` 生成共用手臂姿勢；都用 `--embed` 寫回。
-  結果在 `tools/bodies/`、`tools/arms/`，要保留。`tools/make_hands.py` 是兩者共用的工具函式。檢查用 `tools/watch_frames.py --overview`、`tools/watch_compare.py`。
+- `tools/make_manga.py`：**目前的立繪工具**（日式賽璐璐風，2 倍解析度 320×384）。用本機 ComfyUI（StabilityMatrix，waiIllustrious SDXL＋BiRefNet 去背＋ControlNet Union SDXL）
+  以舊肖像當起點重畫、臉部放大重畫、去背後解色溢並加深色描邊；同時產生線索表情小圖（想睡、酒醉、含藥鼓頰，只做 `need()` 列出會用到的）、身體層和共用手臂姿勢。
+  先開 ComfyUI，`python tools/make_manga.py 角色…`（`--missing` 只補沒有的、`--arms` 補手臂、`--embed` 寫回 `index.html`）。個別角色的提示詞修正在 `FIX`、隨機種子在 `SEED`。
+  結果在 `tools/manga/`（立繪、表情、身體層、臉部座標）與 `tools/manga_arms/`，要保留；重新嵌入不必再跑模型。
+  新角色先加在 `LOOK`，再跑 `tools/make_portraits.py`（舊的像素版，`make_manga` 用它當底稿與臉部座標），然後跑 `make_manga`。冒用者（`fake`）和本人（`yating`）必須一眼分得出來。
+- `tools/make_portraits.py`、`tools/portraits/`：舊的像素風立繪與其工具，現在當 `make_manga.py` 的底稿，要保留。
+- `tools/make_body.py`、`tools/make_arms.py`、`tools/bodies/`、`tools/arms/`：舊的 1 倍身體層與手臂（已由 `make_manga.py` 取代，留作參考）；`tools/make_hands.py` 是共用工具函式。
+  檢查用 `tools/watch_frames.py --overview`、`tools/watch_compare.py`。
 - `tools/voice/`：TTS 抓下來的人聲原始檔（檔名帶語音與語氣參數），重跑不必連網，要保留。
 - `.nojekyll`：讓 GitHub Pages 直接提供檔案，不要刪。
 - 線上版：https://rockyang0826.github.io/window-guard/ （推送到 main 後約 1–2 分鐘生效）

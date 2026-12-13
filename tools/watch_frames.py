@@ -17,10 +17,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / 'tools' / 'build' / 'watch'
 
 HOOK = r'''
-window.__frame=function(lk,anom,decoy,d,tt,ring){
-  const len=LEN[d],c={lk:lk,name:'測試',anom:anom||null,decoy:decoy||null,hasty:false,mood:'normal'};
+window.__frame=function(lk,anom,decoy,d,tt,ring,mood){
+  const len=LEN[d],c={lk:lk,name:'測試',anom:anom||null,decoy:decoy||null,hasty:false,mood:mood||'normal'};
   const a0=anom?AT[anom]*len:0,d0=decoy?DT[decoy]*len:0,dur=DUR[d],f=tt/len;
-  const cv2=document.createElement('canvas');cv2.width=640;cv2.height=280;const g=cv2.getContext('2d');
+  const cv2=document.createElement('canvas');cv2.width=1280;cv2.height=560;const g=cv2.getContext('2d');g.setTransform(2,0,0,2,0,0);  /* 和遊戲一樣的 2 倍底層 */
   const sv={cx,mc,W,phase,react,level,walkT,curO,day};
   try{
     cx=g;mc=document.createElement('canvas').getContext('2d');curO=c;day=d;phase='swallow';level=0;walkT=5;
@@ -51,9 +51,11 @@ def open_page(p, html_path):
     pg.goto(tmp.as_uri()); pg.wait_for_timeout(1200)
     return br, pg
 
-def frame(pg, lk, anom, decoy, d, tt, ring=False):
-    u = pg.evaluate('([a,b,c,d,e,f])=>__frame(a,b,c,d,e,f)', [lk, anom, decoy, d, tt, ring])
-    return Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB')
+def frame(pg, lk, anom, decoy, d, tt, ring=False, mood=None, full=False):
+    """一格觀察畫面。預設縮回 640×280（舊的裁切座標照用）；full=True 回傳 2 倍原圖"""
+    u = pg.evaluate('([a,b,c,d,e,f,g])=>__frame(a,b,c,d,e,f,g)', [lk, anom, decoy, d, tt, ring, mood])
+    im = Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB')
+    return im if full else im.resize((640, 280), Image.LANCZOS)
 
 def font(n):
     for f in ('C:/Windows/Fonts/msjh.ttc', 'C:/Windows/Fonts/msjhbd.ttc'):

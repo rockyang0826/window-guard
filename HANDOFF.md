@@ -88,7 +88,8 @@
 |---|---|
 | `啟動診斷` | 最前面的舊式語法小程式，主程式出錯時在畫面上顯示錯誤與裝置資訊 |
 | `PORTRAIT` 區塊（`WG_PORTRAIT`）、`PIMG`、`moodOver` | 生成的肖像資料、解碼後的圖、在肖像上疊表情（座標記在每張圖的資料裡） |
-| `charCanvas`、`paint`、`pixelize` | 取角色圖：有肖像用肖像＋`moodOver`，否則用向量繪製再像素化；依 `外觀+表情` 快取 |
+| `FACE` 區塊（`WG_FACE`）、`portrait`、`puffA` | 模型重畫的線索表情小圖（想睡、酒醉、含藥鼓頰），貼在原尺寸肖像上 |
+| `charCanvas`、`paint`、`pixelize` | 取角色圖：有肖像用 `portrait()`（2 倍）＋`moodOver`，`hi` 為真回傳原尺寸，否則縮成 160×192；沒有肖像用向量繪製再像素化；依 `外觀+表情` 快取 |
 | `RULES`、`LOOK`、`DAYS` | 規則、角色外觀、三晚病例資料。`DAYS` 的 `V(甲,乙)` 是同一個位置可互換的病人；病例池新角色的外觀在 `Object.assign(LOOK,…)` |
 | `buildDay` | 每個位置抽一位、打亂順序，分配破綻與誘餌 |
 | `音效` 區段：`sfx`、`SFXB`、`playB`、`musicOn`、`duckMus` | 合成音效、預製音效、背景音樂、喊停時讓音樂退開 |
@@ -183,14 +184,15 @@
 ---
 
 ## 六、已知限制
-- 病人立繪是本機 ComfyUI（waiIllustrious SDXL）生成的像素肖像，以 WebP base64 嵌在 `index.html` 的 `PORTRAIT` 區塊，32 張共約 214 KB，整頁約 424 KB。
-  每位只生成平常表情一張，其他 7 種表情由 `moodOver` 在圖上疊加；有鬍子、戴口罩的角色（王大明、蘇文彬、康永福、楊惠如）嘴巴不疊表情。
-  圖片讀不到時退回原本的程式繪製（`paint`）。場景、杯子、手搖飲仍是程式繪製。
-- 觀察吞服的手臂：`tools/make_body.py` 用 ComfyUI 把每位肖像兩側的手臂抹掉，只存兩條側邊（`WG_BODY`，32 位共約 18 KB）；
-  `tools/make_arms.py` 生成共用的完整手臂姿勢（`WG_ARMS`，約 12 KB），都畫在病人的左手（畫面右側），右手在遊戲裡以 x=320 翻轉。
+- 病人立繪是本機 ComfyUI 生成的日式賽璐璐風肖像（`tools/make_manga.py`），2 倍解析度（320×384），以 WebP base64 嵌在 `PORTRAIT` 區塊；整頁約 970 KB（使用者 115/12/13 選了「保留品質」，不壓到 800 KB）。
+  只有窗口裡的本人用 2 倍原圖（場景畫布 1280×560，`setTransform(2,…)`，邏輯座標仍是 640×280）；證件照片、排隊小頭像、手機小窗用 `charCanvas` 縮成 160×192 的版本。肖像的 meta 座標一律是 160 座標，遊戲從圖寬算倍率。
+  線索表情用模型重畫的臉部小圖（`FACE` 區塊，`WG_FACE`）：想睡（給藥病人與嗜睡病例）、酒醉（家銘、俊傑）、含藥鼓頰（給藥病人，第 1–3 晚不透明度 `PUFF_A=[1,.72,.5]`，一晚比一晚不明顯）。
+  其他表情（開心、緊張、不耐煩、生氣、沒有小圖的想睡）由 `moodOver` 疊加，眼皮是弧線。有鬍子、戴口罩的角色嘴巴不疊表情。圖片讀不到時退回程式繪製（`paint`）。
+- 觀察吞服的手臂：`make_manga.py` 把每位肖像兩側的手臂抹掉，只存兩條 2 倍側邊（`WG_BODY`，約 25 KB）；
+  共用的完整手臂姿勢用 ControlNet（線稿）生成、2 倍解析度（`WG_ARMS`，約 22 KB），都畫在病人的左手（畫面右側），右手在遊戲裡以 x=320 翻轉。
   姿勢的杯子位置記在每張圖的資料（`cup`、喝藥的杯口液面 `liq`），破綻常數（`MOUTH0`、`RING`、`OWNPOS`、`STAIN`）沒有改。
   藏杯：從破綻開始，杯子一直拿在櫃台下方、整段都在紅圈裡，破綻結束後才不見。咳嗽誘餌是一手握拳掩嘴、身體微微前傾、旁邊有咳嗽符號，另一手的杯子停在胸前不靠近嘴。戴口罩的角色打哈欠不畫張開的嘴；喝藥時杯子會疊在口罩上（舊版就如此）。
   檢查工具：`python tools/watch_frames.py --overview`（全部角色的各動作一覽）、`python tools/watch_compare.py 角色 --vers=舊:a.html,新:index.html`（並排對照）。
-- 新增角色：先在 `LOOK` 加外觀，再開 ComfyUI 跑 `python tools/make_portraits.py`（只補沒有圖的）→ `--embed`，接著 `python tools/make_body.py`（只補沒有身體層的）→ `--embed`。沒有身體層的角色仍能玩，手臂退回程式繪製。重跑沒有 ComfyUI 就不能生圖，但 `--embed` 不需要。
+- 新增角色：先在 `LOOK` 加外觀，再開 ComfyUI 跑 `python tools/make_portraits.py`（像素底稿），接著 `python tools/make_manga.py 角色`，最後 `python tools/make_manga.py --embed`；需要的表情加在 `need()`。沒有身體層的角色仍能玩，手臂退回程式繪製。重跑沒有 ComfyUI 就不能生圖，但 `--embed` 不需要。
 - 預製音效是程式合成的；若太小聲或太突兀，先調 `index.html` 的 `duckMus` 深淺，再動 `tools/make_sfx.py`。
 - 背景音樂是即時合成，舊手機上可能偶爾斷續；必要時可改成預製的循環音檔。
