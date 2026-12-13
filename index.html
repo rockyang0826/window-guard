@@ -396,7 +396,7 @@ const CACHE=new Map();
 const PDATA=window.WG_PORTRAIT||{},PIMG={};
 (function(){const ks=Object.keys(PDATA);let n=ks.length;if(!n)return;
   const done=()=>{if(--n)return;CACHE.clear();if(document.getElementById('tp')&&typeof titleScreen==='function')titleScreen()};
-  ks.forEach(k=>{const im=new Image();im.onload=()=>{PIMG[k]=im;done()};im.onerror=done;im.src='data:image/webp;base64,'+PDATA[k][0]});
+  ks.forEach(k=>{const im=new Image();im.onload=()=>{PIMG[k]=im;try{drawPhoto(k)}catch(e){}done()};im.onerror=done;im.src='data:image/webp;base64,'+PDATA[k][0]});
 })();
 function pkey(sp){for(const k in LOOK)if(LOOK[k]===sp)return k;return null}
 function charCanvas(sp,mood,omit){
@@ -1024,8 +1024,15 @@ function renderDocs(){
     <div><p class="sub">病人資料</p>${row('name','姓名',sysName)}${row('birth','出生',sysBirth)}${row('idno','證號',sysId)}
       <p class="sub">服藥紀錄</p>${row('last','最後服藥',c.last.t)}${row('today','今日紀錄',c.today,c.today.includes('已')?'warnv':'')}</div>
     <div><p class="sub">處方</p>${row('dose','今日劑量',c.dose+' mg')}${row('valid','處方效期',c.valid)}${row('site','給藥院所',c.site)}${row('cross','跨區核准',c.cross,/無|到期/.test(c.cross)?'warnv':'')}</div></div></div>`;
-  const ph=$('#ph').getContext('2d');ph.fillStyle='#DCE9E6';ph.fillRect(0,0,80,96);ph.imageSmoothingEnabled=true;ph.drawImage(charCanvas(LOOK[c.photo||c.lk],'normal'),0,0,80,96);
+  drawPhoto();
   setTab(tab);bindFields();
+}
+/* 證件照片。肖像是非同步解碼的：換病人時若圖還沒好，照片會先用程式繪製；
+   圖解碼好時再重畫一次（k＝剛解碼好的角色），照片才會和窗口裡的本人一致 */
+function drawPhoto(k){
+  const el=document.getElementById('ph'),c=cur();if(!el||!c)return;
+  const lk=c.photo||c.lk;if(k&&k!==lk)return;
+  const ph=el.getContext('2d');ph.fillStyle='#DCE9E6';ph.fillRect(0,0,80,96);ph.imageSmoothingEnabled=true;ph.drawImage(charCanvas(LOOK[lk],'normal'),0,0,80,96);
 }
 function setTab(i){tab=i;document.querySelectorAll('#docs .doc').forEach(d=>d.classList.toggle('act',+d.dataset.i===i));document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('ok',tabSt[j]===1);b.classList.toggle('bad',tabSt[j]===2);b.textContent=['證件','系統'][j]+(tabSt[j]===2?' ✗':tabSt[j]===1?' ✓':'')})}
 const COMPAT={name:['name'],no:['no'],birth:['birth'],dose:['dose'],photo:['face'],face:['photo'],valid:['date'],last:['date'],today:['date'],date:['valid','last','today'],site:['cross'],cross:['site']};
