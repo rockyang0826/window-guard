@@ -96,6 +96,10 @@ header h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.05;color:var(--r
 .hint{font-size:13px;color:var(--mut);margin:0}
 .ov{position:absolute;top:0;left:0;right:0;bottom:0;min-height:100%;background:rgba(45,42,38,.62);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;z-index:20}
 .ov.show{display:flex}
+/* 震撼教育：隔天早上（全畫面深色卡片） */
+.ov.dark{background:#1F1B18;align-items:center}.ov.dark .panel{background:#2D2A26;color:#FFFDF8;border-color:#FFFDF8;box-shadow:6px 6px 0 #000}
+.ov.dark .panel h2{color:#F2D0A4}.ov.dark .panel h3{color:#9FC7C0}.ov.dark .mclock{margin:0 0 4px;color:#E0A458;font-size:18px;letter-spacing:.1em}
+.ov.dark button{background:#FFFDF8}
 .panel{background:var(--paper);border:4px solid var(--line);box-shadow:6px 6px 0 var(--line);max-width:760px;width:100%;padding:20px 22px}
 .panel h2{margin:0 0 8px;font-size:clamp(24px,3.4vw,34px);line-height:1.1;color:var(--red2)}
 .panel h3{margin:14px 0 6px;font-size:18px}
@@ -645,7 +649,7 @@ const RULES=[
  {day:1,id:'R4',t:'重複給藥',x:'系統顯示今日已服藥者，不得再給。→ 拒絕給藥。'},
  {day:1,id:'R8',t:'觀察吞服',x:'給藥後，在窗口前依序：①看他當面喝完藥 → ②看杯子 → ③請他到飲水機加水涮杯，喝下去 → ④請他開口說話。四步都確認了，才「確認吞服，放行」。過程中看到不對勁，當場喊停處理。'},
  {day:2,id:'R5',t:'酒精',x:'有酒味或酒醉表現 → 暫緩給藥，通報醫師。'},
- {day:2,id:'R6',t:'過度鎮靜',x:'叫名字、敲窗口都叫不太醒，或呼吸聲粗嘎、像打鼾 → 暫緩給藥，立即通報醫師。只有瞳孔小，不一定是過量，要合併看叫不叫得醒、能不能清楚對答。'},
+ {day:2,id:'R6',t:'過度鎮靜',x:'叫名字、敲窗口都叫不太醒，或呼吸聲粗嘎、像打鼾，或自述併用安眠、鎮靜藥物 → 暫緩給藥，立即通報醫師。只有瞳孔小，不一定是過量，要合併看叫不叫得醒、能不能清楚對答。'},
  {day:2,id:'R7',t:'中斷服藥',x:'連續 3 天以上未服藥 → 暫緩，請醫師重新評估劑量。'},
  
  {day:3,id:'R9',t:'本人服用',x:'美沙冬須本人在窗口當面服用：不得代領 → 拒絕；要求攜回 → 不同意攜回，仍可當面給藥。'},
@@ -721,6 +725,9 @@ const DAYS=[
   P0({name:'許雅雯',lk:'yawen',birth:'84/05/27',no:'MMT-0302',valid:'116/01/10',last:D(11,29),dose:40,ans:'give',lines:'這兩天加班沒來，今天一定要喝。',ask:'前天跟昨天都沒來，其他都還好。',fa:'前天跟昨天加班沒來，其他天都有。',why:'連續未服藥 2 天，未達 3 天門檻，資料一致，可以給藥（仍可提醒規律服藥）。'}),
   V(P0({name:'周俊宏',lk:'junhong',birth:'77/07/07',no:'MMT-0121',valid:'116/02/14',last:D(12,1),ans:'give',lines:'快點快點，我趕著去上大夜班。',ask:'昨天有喝啦，快點給我。',fa:'都有來啦！快點！',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'}),
   P0({name:'葉書豪',lk:'shuhao',birth:'81/06/06',no:'MMT-0229',valid:'116/02/03',last:D(12,1),ans:'give',lines:'拜託快一點，我機車停紅線。',ask:'昨天有喝，快點好嗎？',fa:'有啦有啦，拜託快一點。',why:'資料一致、處方有效、今日未服藥，可以給藥；趕時間也要照流程觀察服藥。'})),
+  /* 固定病例（不在隨機病例池，每個學生都會遇到）：看起來只是有點累、說話慢一點，追問才說出併用安眠藥。
+     沒問就給藥 → 下班稽核插入「隔天早上」（shockHtml） */
+  P0({name:'陳志豪',lk:'zhihao',birth:'78/11/23',no:'MMT-0102',valid:'116/01/15',last:D(12,1),dose:60,ans:'hold',clue:'ask',rule:'R6',slow:1,shock:1,lines:'晚安……今天，嗯……有點累。昨晚沒睡好。',ask:'……昨天，有來喝。今天……就是有點累。',fa:'（想了一下才回答）……都有按時來，酒沒喝……啊，最近睡不著，吃了兩顆朋友給的安眠藥。出門前吃的。',why:'他開場就說「昨晚沒睡好」、說話比平常慢；追問才說出門前吃了兩顆朋友給的安眠藥。美沙冬併用安眠藥會加重呼吸抑制，應暫緩給藥、立即通報醫師。',epi:['醫師評估後，和陳志豪談了安眠藥的事，轉介睡眠門診。他說，還好那天窗口多問了一句。','陳志豪那晚回家後叫不醒，被家人送急診。美沙冬加上安眠藥，差一點就救不回來。']}),
   V(P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',sysId:'A2••••726',no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'idno',rule:'R2',lines:'你好，跟平常一樣。',ask:'證件就是我的啊，有什麼問題嗎？',fa:'都有來，沒吃別的藥。',why:'健保卡證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明資料。'}),
   P0({name:'杜欣怡',lk:'xinyi',birth:'85/11/03',sysId:'A2••••381',no:'MMT-0318',valid:'116/01/03',last:D(12,1),dose:50,ans:'deny',clue:'idno',rule:'R2',lines:'晚安，今天比較冷。',ask:'證號？我也不知道系統是怎麼登記的耶。',fa:'都有按時來喔。',why:'健保卡證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明資料。',epi:['個管師查出系統把杜欣怡的證號末兩碼打反了，當天就更正。','證號對不上還是放行，後來才發現系統資料有誤，稽核花了很多時間追。']}))
  ]},
@@ -1177,7 +1184,7 @@ function meSay(t){const m=$('#me');$('#meT').textContent=t;m.style.top=compact()
 function meHide(){$('#me').classList.remove('show');sayTok++}
 function cutIn(text,kind){const c=$('#cut'),b=$('.booth');$('#cutT').textContent=text;c.className='cut '+(kind||'');void c.offsetWidth;c.classList.add('on');
   if(kind!=='oops'){b.classList.remove('flash','jolt');void b.offsetWidth;b.classList.add('flash','jolt');setTimeout(()=>b.classList.remove('flash','jolt'),400)}}
-function qa(q,who,ans,mad,cb){meSay(q);const k=++sayTok;say(who,'……');setTimeout(()=>{if(k!==sayTok)return;say(who,ans,mad);if(cb)cb()},reduce?200:900)}
+function qa(q,who,ans,mad,cb){meSay(q);const k=++sayTok,c=cur();say(who,'……');setTimeout(()=>{if(k!==sayTok)return;say(who,ans,mad);if(cb)cb()},reduce?200:(c&&c.slow?1800:900))}   /* slow：說話慢一點的病人 */
 function idAns(c){return c.ask.includes(c.name.slice(-2))||c.askRaw?c.ask:`我是${c.name}。${c.ask}`}
 function patUI(){
   const r=Math.max(0,1-waited/limit);$('#patB').style.width=(r*100)+'%';$('#miniB').style.width=(r*100)+'%';
@@ -1249,7 +1256,7 @@ function decide(a,why,c,st){
       if(a!=='give')logp(a==='hold'?'你：已通報醫師評估。':'你：已聯絡個管師協助查明。','g')}else if(a!=='give')logp(a==='hold'?'你：已通報醫師評估。':'你：已聯絡個管師協助查明。','t')}
     else{st.bad++;slips.push({day:day+1,name:c.name,you:AN[a],ans:AN[c.ans],why:c.why+(miss.length?`（另外，蓋章前沒有核對：${miss.join('、')}）`:''),rule:c.rule});if(!quiet())setTimeout(()=>{sfx.bad();toast(`稽核單：應為「${AN[c.ans]}」`)},120);else if(a!=='give')logp(a==='hold'?'你：已通報醫師評估。':'你：已聯絡個管師協助查明。','t')}
     goalUI();
-    if(a==='give'){watchStart(c);return}
+    if(a==='give'){if(c.shock)st.shock={name:c.name,asked:asked2};watchStart(c);return}
     react=a==='give'?'happy':(level>=2?'angry':(c.mood==='sleepy'||c.mood==='drunk'?c.mood:'impatient'));
     say(c.name,a==='give'?'謝謝～明天見！':(level>=2?'哼！什麼爛規定！':'……好吧，我知道了。'),level>=2&&a!=='give');
     next();
@@ -1463,7 +1470,26 @@ function rowsHtml(st){
   return `<ol class="rev">${st.rows.map((r,i)=>{const pmL=(r.miss||[]).concat(r.wmiss||[]),pm=pmL.length,bad=r.ok===false||r.watch==='missed'||r.cp||pm||r.badWhy;
     return `<li style="--d:${(i*.35).toFixed(2)}s" class="${bad?'x':'o'}"><b>${esc(r.name)}</b>　你：${esc(r.you||'—')}${r.ok===false?`（應為「${esc(r.ans)}」）`:''}${r.watch?`　觀察：${W2[r.watch]}`:''}${pm?`　<span class="pm">流程漏：${esc(pmL.join('、'))}</span>`:''}${r.badWhy?'　<span class="pm">理由不對</span>':''}${r.fs?`　誤喊停 ${r.fs} 次`:''}${r.cp?'　氣到離開':''}<span class="mk">${bad?'✗':'✓'}</span></li>`}).join('')}</ol>`;
 }
+/* 震撼教育：沒問出併用安眠藥就給藥，下班稽核前先看到「隔天早上」。嚴肅，但不畫血腥或急救畫面 */
+function shockHtml(sh){
+  const L=(t,i)=>`<p class="after" style="--d:${(i*.9+.4).toFixed(1)}s">${t}</p>`;
+  const miss=sh.asked?['你其實問到了：他說出門前吃了兩顆朋友給的安眠藥。但你還是給了藥。','病人自述併用安眠或鎮靜藥物，就要暫緩給藥，立即通報醫師（規則：過度鎮靜）。']
+    :['他一開口就說「昨晚沒睡好」，回答也比平常慢了半拍。',`當時只要再問一句「今天有沒有喝酒，或吃其他的藥？」，他就會說出：出門前吃了兩顆朋友給的安眠藥。`,'聽到這句，就該暫緩給藥，立即通報醫師（規則：過度鎮靜）。'];
+  let i=0;
+  return `<p class="px mclock">隔天早上 07:40</p><h2 class="px">${esc(sh.name)}沒有醒來</h2>
+  ${L(`早上家人叫${esc(sh.name)}起床，怎麼叫都叫不醒，呼吸又慢又淺。家人叫了救護車，把他送到急診。`,i++)}
+  ${L('急診醫師說，是美沙冬加上安眠藥造成的呼吸抑制。經過治療，他在加護病房觀察了兩天，才慢慢醒過來。',i++)}
+  <h3 class="after" style="--d:${(i*.9+.4).toFixed(1)}s">為什麼會這樣</h3>
+  ${L('美沙冬是鴉片類藥物，安眠藥（例如苯二氮平類、Z 類安眠藥）會抑制中樞神經。兩種一起作用，對呼吸的抑制會加乘，而且常常在睡著以後才發生——在窗口前看起來，只是「有點累」。',i++)}
+  ${L('美沙冬的作用時間很長，給藥後好幾個小時都還在作用，回家睡著以後最危險。',i++)}
+  <h3 class="after" style="--d:${(i*.9+.4).toFixed(1)}s">${sh.asked?'你問到了，卻沒有擋下':'你漏了哪個線索'}</h3>
+  ${miss.map(t=>L(esc(t),i++)).join('')}
+  <div class="btns after" style="--d:${(i*.9+.6).toFixed(1)}s"><button id="mgo">繼續看下班稽核</button></div>`;
+}
 function endDay(){
+  const st0=dayStats[day];
+  if(st0.shock&&!st0.shockShown){st0.shockShown=true;phase='intro';show(shockHtml(st0.shock));$('#ov').classList.add('dark');$('#mgo').onclick=()=>{$('#ov').classList.remove('dark');endDay()};
+    if(!reduce)setTimeout(()=>{if(SND.ctx)duckMus(.15,6)},200);return}
   phase='intro';const st=dayStats[day],my=slips.filter(s=>s.day===day+1),goal=st.bad===0&&st.cp<=1;
   if(goal)score+=10;scoreUI();goalUI();
   const delay=(st.rows.length*.35+.3).toFixed(2);
@@ -1521,7 +1547,8 @@ function final(auditOk){
   const wyN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.badWhy).length:0),0);
   const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜理由錯 ${wyN}｜漏看 ${missed}｜誤喊停 ${fs}｜盤點 ${auditOk?'對':'錯'}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
   const TQ={R1:'照片和本人看起來不太像時，你會怎麼開口確認，才不會讓病人覺得被冒犯？',R2:'證件和系統資料不一致時，誰負責查明？查明前你會怎麼跟病人說？',R3:'處方過期但病人說「醫師明天才在」，你會怎麼安排，讓他今天不至於斷藥？',R4:'系統顯示已服藥，病人卻堅持沒喝過，你會怎麼處理？',R5:'聞到酒味但病人否認喝酒，你會用什麼客觀依據說服他暫緩？',R6:'病人看起來很睏，可能是哪些原因？為什麼要先暫緩、通報醫師？',R7:'連續幾天沒來服藥，為什麼不能直接照原劑量給？',R8:'你漏看的那個動作，在真實窗口還可能長什麼樣子？要站在哪裡、看哪裡才不會漏？'};
-  const qs=[top&&TQ[top],'病人說「我很急，昨天別間給過了」，你會怎麼回？','監督服藥是為了安全，不是懲罰。站在窗口時，你會怎麼做，讓病人覺得被尊重？','病人越罵越兇時，你有沒有想跳過某個步驟？哪些步驟絕對不能省？','「暫緩」和「拒絕」的差別是什麼？要怎麼說明，才能降低衝突？'].filter(Boolean);
+  const shocked=dayStats.some(s=>s&&s.shock);
+  const qs=[top&&TQ[top],shocked&&'病人只說「昨晚沒睡好」、看起來只是有點累時，你會怎麼問，才問得出他吃了什麼藥？','病人說「我很急，昨天別間給過了」，你會怎麼回？','監督服藥是為了安全，不是懲罰。站在窗口時，你會怎麼做，讓病人覺得被尊重？','病人越罵越兇時，你有沒有想跳過某個步驟？哪些步驟絕對不能省？','「暫緩」和「拒絕」的差別是什麼？要怎麼說明，才能降低衝突？'].filter(Boolean);
   const tot={ok:0,safe:0,swallow:0,blocked:[]};dayStats.forEach(s=>{if(!s)return;tot.safe+=s.safe;tot.swallow+=s.swallow;tot.blocked=tot.blocked.concat(s.blocked)});
   show(`<h2 class="px">三晚值班結束</h2><p class="big px">${score}<span style="font-size:20px"> / ${max}</span></p><div class="stats"><span>稱號<b>${title}</b></span><span>盤點題<b>${auditOk?'答對':'答錯'}</b></span><span>稽核單<b>${slips.filter(s=>!s.cp).length} 張</b></span><span>客訴<b>${cp} 件</b></span></div>
   ${epilogueHtml()}
@@ -1557,7 +1584,7 @@ function talk(){
   if(phase!=='doc')return;const c=cur();
   if(asked){
     if(asked2){logp('該問的都問過了。','t');return}
-    asked2=true;const fa=c.fa||FA[c.ans];logp(`你：${FQ}`,'t');
+    asked2=true;const fa=c.fa||FA[c.ans];logp(`你：${FQ}`,'t');if(c.clue==='ask')found.add('ask');
     if(c.hasty){waited=Math.min(limit*.97,waited+limit*.2);logp(`${c.name}：${fa}（越來越不耐煩）`,'r');qa(FQ,c.name,fa+'……問完了沒？',true);sfx.mad(1)}
     else{logp(`${c.name}：${fa}`,'t');qa(FQ,c.name,fa)}
     const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();return}
@@ -1574,7 +1601,7 @@ document.addEventListener('keydown',e=>{
   else if(k===' '&&phase==='swallow'){e.preventDefault();if(W&&!W.fin)act('stop')}
   else if(['1','2','3','4','5','6'].includes(k)){if(pendingNext){skipNow();return}const b=$('#acts').querySelectorAll('button')[+k-1];if(b&&!b.disabled)b.click()}
 });
-if(location.hash==='#debug'){window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};window.__start=d=>{tutDone=true;startDay(d)};window.__docs=()=>renderDocs()}if(location.hash==='#debug')window.__wg=()=>({ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?cur().anom:null,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
+if(location.hash==='#debug'){window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};window.__start=d=>{tutDone=true;startDay(d)};window.__only=(...n)=>{cases=cases.filter(c=>n.indexOf(c.name)>=0);ci=0;loadCase()};window.__docs=()=>renderDocs()}if(location.hash==='#debug')window.__wg=()=>({name:cur()?cur().name:null,shock:cur()?!!cur().shock:false,ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?cur().anom:null,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
 setActs('doc');titleScreen();requestAnimationFrame(loop);
 
 })();

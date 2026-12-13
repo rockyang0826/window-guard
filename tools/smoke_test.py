@@ -60,10 +60,12 @@ def desktop(p):
         if h > H: fail.append(f'電腦 {W}×{H} 頁面高度 {h} 超出一個畫面')
         if W == 1366:  # 只在一種尺寸跑完三晚
             pg.click('#acts .give'); pg.wait_for_timeout(400)
+            seen_shock = False
             for d in range(3):
                 while not pg.is_visible('#ov.show'):
                     st = pg.evaluate('window.__wg()')
                     if st['phase'] == 'doc':
+                        seen_shock = seen_shock or (d == 1 and st['shock'])
                         do_checks(pg, pg.click)
                         # 第 1 晚點欄位直接顯示對錯；第 2、3 晚只並排亮起（中性），不下結論。生日不能點
                         v = pg.evaluate("[document.querySelectorAll('#docs .f.ok,#docs .f.bad').length, document.querySelectorAll('#docs .f.cmp').length, document.querySelectorAll('.f[data-k=birth]').length]")
@@ -80,8 +82,11 @@ def desktop(p):
                         pg.wait_for_timeout(250)
                     elif st['phase'] == 'swallow': watch(pg)
                     else: pg.wait_for_timeout(200)
-                pg.wait_for_timeout(3000); pg.screenshot(path=str(SHOTS / f'night{d+1}.png'))
+                pg.wait_for_timeout(3000)
+                if pg.is_visible('#mgo'): fail.append('有追問、有暫緩，卻還是出現「隔天早上」')
+                pg.screenshot(path=str(SHOTS / f'night{d+1}.png'))
                 pg.click('#go'); pg.wait_for_timeout(700)
+            if not seen_shock: fail.append('第 2 晚沒有出現固定的震撼病例')
             pg.click('.choice[data-o="c"]'); pg.wait_for_timeout(1500)
             pg.screenshot(path=str(SHOTS / 'final.png'), full_page=True)
             code = pg.inner_text('#code'); print('成績碼：', code)
