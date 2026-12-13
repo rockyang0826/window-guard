@@ -14,9 +14,9 @@ SHOTS.mkdir(exist_ok=True)
 fail = []
 
 # 每一位病人蓋章前都要做的核對（和遊戲的 CHK 一致）：點一個欄位就會自動核對
-# 點病人說話（請他說姓名）、再點一次追問、照片、證件姓名／出生／證號、處方效期、今日紀錄、最後服藥、跨區核准
+# 點病人說話（請他說姓名）、再點一次追問、照片、證件姓名／證號（生日不核對）、處方效期、今日紀錄、最後服藥、跨區核准
 CHECKS = ['#scene', '#scene', '#ph',
-          '.doc.idc .row[data-k=name]', '.doc.idc .row[data-k=birth]', '.doc.idc .row[data-k=idno]',
+          '.doc.idc .row[data-k=name]', '.doc.idc .row[data-k=idno]',
           '.doc.sys .row[data-k=valid]', '.doc.sys .row[data-k=today]',
           '.doc.sys .row[data-k=last]', '.doc.sys .row[data-k=cross]']
 
@@ -65,6 +65,11 @@ def desktop(p):
                     st = pg.evaluate('window.__wg()')
                     if st['phase'] == 'doc':
                         do_checks(pg, pg.click)
+                        # 第 1 晚點欄位直接顯示對錯；第 2、3 晚只並排亮起（中性），不下結論。生日不能點
+                        v = pg.evaluate("[document.querySelectorAll('#docs .f.ok,#docs .f.bad').length, document.querySelectorAll('#docs .f.cmp').length, document.querySelectorAll('.f[data-k=birth]').length]")
+                        if d == 0 and v[0] == 0: fail.append('第 1 晚核對沒有顯示對錯')
+                        if d > 0 and (v[0] > 0 or v[1] == 0): fail.append(f'第 {d+1} 晚核對不該顯示對錯：{v}')
+                        if v[2]: fail.append('生日欄位還可以點')
                         pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(150)
                         if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則
                             pg.click(f'#acts button[data-a="r:{st["rule"]}"]'); pg.wait_for_timeout(250)
@@ -98,7 +103,7 @@ def mobile(p):
         pg.tap('#go'); pg.wait_for_timeout(900)
         pg.tap('#scene'); pg.wait_for_timeout(1000)                     # 點病人：請她說姓名
         pg.tap('#tabs [data-t="0"]'); pg.tap('#ph')
-        pg.tap('.doc.idc .row[data-k=name]'); pg.tap('.doc.idc .row[data-k=birth]'); pg.tap('.doc.idc .row[data-k=idno]')
+        pg.tap('.doc.idc .row[data-k=name]'); pg.tap('.doc.idc .row[data-k=idno]')
         pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.sys .row[data-k=valid]'); pg.tap('.doc.sys .row[data-k=today]'); pg.wait_for_timeout(80)
         # 教學走完才會出現在可以蓋章的步驟
         tut = pg.evaluate('window.__wg().tut')
