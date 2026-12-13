@@ -98,7 +98,7 @@ header h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.05;color:var(--r
 .ov.show{display:flex}
 /* 震撼教育：隔天早上（全畫面深色卡片） */
 .ov.dark{background:#1F1B18;align-items:center}.ov.dark .panel{background:#2D2A26;color:#FFFDF8;border-color:#FFFDF8;box-shadow:6px 6px 0 #000}
-.ov.dark .panel h2{color:#F2D0A4}.ov.dark .panel h3{color:#9FC7C0}.ov.dark .mclock{margin:0 0 4px;color:#E0A458;font-size:18px;letter-spacing:.1em}
+.ov.dark .panel h2{color:#FFFDF8}.ov.dark .panel h3{color:#9FC7C0}.ov.dark .mclock{margin:0 0 4px;color:#E0A458;font-size:18px;letter-spacing:.1em}
 .ov.dark button{background:#FFFDF8}
 .panel{background:var(--paper);border:4px solid var(--line);box-shadow:6px 6px 0 var(--line);max-width:760px;width:100%;padding:20px 22px}
 .panel h2{margin:0 0 8px;font-size:clamp(24px,3.4vw,34px);line-height:1.1;color:var(--red2)}
@@ -763,7 +763,10 @@ const MAD=[
  ['我要投訴你！叫你們主管出來！','你是故意刁難我嗎？！我每天都來耶！','（拍窗口）給不給藥一句話啦！','這什麼爛服務！我要打 1999！']
 ];
 const LEAVE=['算了！我不喝了！（氣沖沖離開）','我明天去別家喝！（甩頭就走）','（罵了一聲，轉身離開）'];
-const PAT=[60,50,40];
+/* 每位病人的耐心秒數（第 1／2／3 晚；酒醉 ×0.7、想睡 ×1.6）。
+   依「細心學生」時間模型調整：第 2、3 晚核對不自動判斷、要自己讀兩邊（約 4 秒／欄），欄位也變多，
+   一般病人細心做完約 36–43 秒；75 秒讓他做完仍「平靜」、急性子只問姓名最多「不耐煩」、酒醉急性子不會被必要核對氣走。 */
+const PAT=[60,75,75];
 
 
 /* ---------- 個性：越問越煩的人 ---------- */

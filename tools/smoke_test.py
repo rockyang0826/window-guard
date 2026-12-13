@@ -3,8 +3,9 @@
 #       python tools/smoke_test.py            （全部）
 #       python tools/smoke_test.py desktop    （只跑電腦版）
 #       python tools/smoke_test.py mobile     （只跑手機版）
+#       python tools/smoke_test.py lazy       （偷懶玩家：不核對、亂選，確認稽核單和「隔天早上」會出現）
 # 截圖存到 tools/shots/；有 JavaScript 錯誤時會列出並以非零代碼結束。
-import sys, pathlib
+import sys, pathlib, random
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -163,9 +164,53 @@ def mobile(p):
         print(f'手機 {tag}：頁高 {h} / 畫面 {vh}，錯誤 {len(errs)}')
         b.close()
 
+def lazy(p):
+    """偷懶玩家：不核對、隨機蓋章／理由／說法、喝完藥就放行、給藥機隨便按；第 2 晚的震撼病例故意不追問就給藥。
+    應該要：流程漏核 > 0、稽核單很多、第 2 晚下班前出現「隔天早上」。"""
+    random.seed(7)
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1366, 'height': 768}); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(URL); pg.wait_for_timeout(900)
+    pg.evaluate('__start(0)'); pg.wait_for_timeout(500)
+    shock_card = False
+    for d in range(3):
+        while not pg.is_visible('#ov.show'):
+            st = pg.evaluate('window.__wg()')
+            if st['phase'] == 'doc':
+                a = 'give' if st['shock'] else random.choice(['give', 'hold', 'deny'])
+                pg.click(f'#acts button[data-a="{a}"]'); pg.wait_for_timeout(150)
+                if a != 'give':
+                    r = pg.locator('#acts button[data-a^="r:"]'); r.nth(random.randrange(r.count())).click(); pg.wait_for_timeout(200)
+                    pg.click(f'#acts button[data-a="s:{random.randrange(3)}"]'); pg.wait_for_timeout(200)
+            elif st['phase'] == 'dose':
+                for _ in range(random.choice([0, 0, 1, 2])):
+                    pg.click('#acts button[data-a="d:%s"]' % random.choice('+-')); pg.wait_for_timeout(40)
+                pg.click('#acts button[data-a="dok"]'); pg.wait_for_timeout(200)
+            elif st['phase'] == 'swallow': watch(pg, lazy=True)
+            else:
+                try: pg.click('.booth .bubble', timeout=800)
+                except Exception: pass
+                pg.wait_for_timeout(200)
+        pg.wait_for_timeout(1500)
+        if pg.is_visible('#mgo'):
+            shock_card = True; pg.wait_for_timeout(9000)
+            pg.screenshot(path=str(SHOTS / 'lazy_shock.png')); pg.click('#mgo'); pg.wait_for_timeout(2500)
+        pg.screenshot(path=str(SHOTS / f'lazy_night{d+1}.png'))
+        pg.click('#go'); pg.wait_for_timeout(700)
+    pg.click('.choice[data-o="c"]'); pg.wait_for_timeout(1500)
+    pg.screenshot(path=str(SHOTS / 'lazy_final.png'), full_page=True)
+    code = pg.inner_text('#code'); print('偷懶玩家成績碼：', code)
+    n_slip = pg.locator('#ov .slip').count(); print('稽核單／客訴張數：', n_slip)
+    if not shock_card: fail.append('偷懶玩家沒追問就給震撼病例藥，卻沒有出現「隔天早上」')
+    if '流程漏核 0' in code: fail.append(f'偷懶玩家沒有任何流程漏核：{code}')
+    if n_slip < 10: fail.append(f'偷懶玩家的稽核單太少：{n_slip}')
+    if errs: fail.append(f'偷懶玩家錯誤：{errs}')
+    b.close()
+
 with sync_playwright() as p:
     which = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if which in ('all', 'desktop'): desktop(p)
     if which in ('all', 'mobile'): mobile(p)
+    if which == 'lazy': lazy(p)
 print('\n'.join(['— 問題 —'] + fail) if fail else '全部通過')
 sys.exit(1 if fail else 0)
