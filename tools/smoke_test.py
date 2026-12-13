@@ -32,6 +32,23 @@ def tutorial(pg, clk):
     clk('#go'); pg.wait_for_timeout(900)
     do_checks(pg, clk)
 
+def watch(pg, lazy=False):
+    """觀察吞服：照按鈕一步一步做；病人自己做的怪動作（自帶飲料、涮杯水沒喝、藏杯）就喊停選原因，
+    只點頭不說話（含藥）就請他張口。lazy=True：喝完藥就直接放行（跳過步驟）。"""
+    for _ in range(400):
+        st = pg.evaluate('window.__wg()')
+        if st['phase'] != 'swallow' or st['fin']: return
+        if lazy and st['ready']:
+            pg.click('#acts button[data-a="ok"]'); pg.wait_for_timeout(200); return
+        if st['occ'] and not st['res'] and not st['paused'] and st['anom'] in ('own', 'rinse', 'take'):
+            pg.click('#acts button[data-a="stop"]'); pg.wait_for_timeout(80)
+            pg.click(f'#acts button[data-a="w:{st["anom"]}"]'); pg.wait_for_timeout(200); continue
+        if st['ready'] and not st['paused']:
+            if st['step'] < 3: pg.click('#acts button[data-a="next"]')
+            elif st['anom'] == 'cheek' and not st['res']: pg.click('#acts button[data-a="open"]')
+            else: pg.click('#acts button.main[data-a="ok"]'); pg.wait_for_timeout(200); return
+        pg.wait_for_timeout(150)
+
 def desktop(p):
     for W, H in [(1366, 768), (1920, 1080)]:
         b = p.chromium.launch(); pg = b.new_page(viewport={'width': W, 'height': H}); errs = []
@@ -52,14 +69,11 @@ def desktop(p):
                         if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則
                             pg.click(f'#acts button[data-a="r:{st["rule"]}"]'); pg.wait_for_timeout(250)
                         st = pg.evaluate('window.__wg()')
-                        while st['phase'] == 'swallow':
-                            if st['acc']:   # 破綻出現 → 喊停並選正確原因
-                                pg.click('#acts button[data-a="stop"]'); pg.wait_for_timeout(80)
-                                pg.click(f'#acts button[data-a="{st["anom"]}"]'); pg.wait_for_timeout(200); break
-                            pg.wait_for_timeout(150); st = pg.evaluate('window.__wg()')
+                        if st['phase'] == 'swallow': watch(pg)
                         try: pg.click('.booth .bubble', timeout=1500)
                         except Exception: pass
                         pg.wait_for_timeout(250)
+                    elif st['phase'] == 'swallow': watch(pg)
                     else: pg.wait_for_timeout(200)
                 pg.wait_for_timeout(3000); pg.screenshot(path=str(SHOTS / f'night{d+1}.png'))
                 pg.click('#go'); pg.wait_for_timeout(700)
@@ -69,6 +83,8 @@ def desktop(p):
             # 照流程做完的玩家不應該有任何流程漏核
             if '理由錯 0' not in code: fail.append(f'選對理由仍被記理由錯：{code}')
             if '流程漏核 0' not in code: fail.append(f'照流程核對仍被記流程漏核：{code}')
+            if '漏看 0' not in code: fail.append(f'照步驟觀察吞服仍有漏看：{code}')
+            if '誤喊停 0' not in code: fail.append(f'只在破綻出現後喊停仍被記誤喊停：{code}')
         if errs: fail.append(f'電腦 {W}×{H} 錯誤：{errs}')
         print(f'電腦 {W}×{H}：頁高 {h}，錯誤 {len(errs)}')
         b.close()

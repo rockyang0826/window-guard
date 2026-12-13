@@ -154,7 +154,10 @@ canvas.rp{display:block;width:100%;max-width:520px;margin-top:6px;border:3px sol
 .tabs button.on{background:var(--paper);border-bottom-color:var(--paper)}
 .tabs button.ok{color:var(--teal2)}.tabs button.bad{color:var(--red2)}
 #bLog{display:none}
-#acts.sw{grid-template-columns:1fr}#acts.sw .stop{flex-direction:column;align-items:center;gap:2px;white-space:nowrap}#acts.sw .stop .mh{font-size:13px;letter-spacing:0}#acts.sw .stop kbd{display:none}#acts .stop{background:#C8553D!important;color:#FFFDF8!important;}#acts.sw .stop{justify-content:center;font-size:20px;min-height:56px;letter-spacing:.1em}
+/* 觀察吞服：上面一顆主要按鈕（藥師的下一個指令），下面是放行／張口和喊停 */
+#acts.sw{grid-template-columns:repeat(2,minmax(0,1fr))}#acts.sw button{justify-content:center;gap:4px;padding:4px 6px;white-space:nowrap}
+#acts.sw .main{grid-column:1/-1;font-size:20px;min-height:56px;letter-spacing:.06em}
+#acts.sw .ghost{background:var(--paper);color:var(--ink);font-size:14px}#acts .stop{background:#C8553D!important;color:#FFFDF8!important;}#acts.sw .stop{font-size:16px;letter-spacing:.06em}
 #acts.why{grid-template-columns:repeat(2,minmax(0,1fr))}#acts.why button{justify-content:center;min-height:44px;font-size:14px}
 #acts.why .ghost{grid-column:1/-1;background:var(--paper);color:var(--ink)}
 #acts.why button:nth-child(odd):nth-last-child(2){grid-column:1/-1}  /* 理由是單數個時，最後一個佔滿一列 */
@@ -196,7 +199,7 @@ button.chip{min-height:26px}
 #bLog{display:block}
 body.swmode .tools .pair{display:none}
 body.swmode #docs,body.swmode #tabs{display:none}
-#acts.sw{grid-template-columns:1fr!important}#acts.why{grid-template-columns:1fr 1fr!important}#acts.sw .stop{min-height:48px;font-size:18px}#acts.sw kbd,#acts.why kbd{display:none}#acts.why button{min-height:38px;font-size:13px}
+#acts.sw,#acts.why{grid-template-columns:1fr 1fr!important}#acts.sw .main{min-height:50px;font-size:18px}#acts.sw button{min-height:42px;font-size:14px}#acts.sw kbd,#acts.why kbd{display:none}#acts.why button{min-height:38px;font-size:13px}
 .toast{position:absolute;left:8px;right:8px;top:48px;z-index:6;font-size:14px;pointer-events:none;opacity:.94}
 #hClock,.foot{display:none}
 .tools .pair{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -637,7 +640,7 @@ const RULES=[
  {day:1,id:'R2',t:'資料一致',x:'證件與系統（以病歷號查詢）的姓名、出生日期、證號須一致。不符 → 拒絕給藥，請個管師協助查明。'},
  {day:1,id:'R3',t:'處方效期',x:'系統處方須在有效期限內（含當日）。過期 → 暫緩，請醫師評估後開立。'},
  {day:1,id:'R4',t:'重複給藥',x:'系統顯示今日已服藥者，不得再給。→ 拒絕給藥。'},
- {day:1,id:'R8',t:'觀察吞服',x:'給藥後，在窗口前看完整個服藥過程：①當面喝完藥 → ②把杯子交回給你看 → ③到飲水機加水涮杯、再喝一口 → ④開口和你說話。看到不對勁就喊停處理；都沒問題，就讓他離開。'},
+ {day:1,id:'R8',t:'觀察吞服',x:'給藥後，在窗口前依序：①看他當面喝完藥 → ②看杯子 → ③請他到飲水機加水涮杯，喝下去 → ④請他開口說話。四步都確認了，才「確認吞服，放行」。過程中看到不對勁，當場喊停處理。'},
  {day:2,id:'R5',t:'酒精',x:'有酒味或酒醉表現 → 暫緩給藥，通報醫師。'},
  {day:2,id:'R6',t:'過度鎮靜',x:'叫名字、敲窗口都叫不太醒，或呼吸聲粗嘎、像打鼾 → 暫緩給藥，立即通報醫師。只有瞳孔小，不一定是過量，要合併看叫不叫得醒、能不能清楚對答。'},
  {day:2,id:'R7',t:'中斷服藥',x:'連續 3 天以上未服藥 → 暫緩，請醫師重新評估劑量。'},
@@ -788,7 +791,7 @@ function buildDay(d){
   list.forEach(c=>{c.puff=false;c.anom=null;c.decoy=null});
   {const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
    const g=sh(list.filter((c,i)=>c.ans==='give'&&!(d===0&&!tutDone&&i===0)));
-   const A=sh(d===0?['cup','cheek','own']:['cup','cheek','take','own']),D=sh(['cough','scratch','glance','yawn']);
+   const A=sh(d===0?['rinse','cheek','own']:['rinse','cheek','take','own']),D=sh(['cough','scratch','glance','yawn']);
    const na=[1,2,2][d],nd=[0,1,2][d];
    for(let i=0;i<na&&i<g.length;i++)g[i].anom=A[i];
    const tg=d===2?sh(g.slice()):g.slice(na).concat(g.slice(0,na));
@@ -945,24 +948,25 @@ function bodyCanvas(pk,mood,omit){
 }
 /* 觀察吞服這一刻兩隻手在做什麼（drawScene 用它決定哪一邊換成身體層，drawWatch 用它畫手臂）。'down'＝垂放，用肖像自己的手臂 */
 function watchPlan(c){
-  const an=c.anom,f=W.t/W.len,seg=W.seg,sp=seg>=0?(f-SEG[seg][1])/(SEG[seg][2]-SEG[seg][1]):0;
-  const MED='rgba(214,120,60,.85)',WATER='rgba(120,190,220,.8)';
-  const P={R:'down',L:'down',cup:'desk',liq:null,stain:false,pour:false,boba:null,yawn:false};
-  const taken=an==='take'&&W.t>=W.a0,resid=an==='cup'&&!W.res;
+  const an=c.anom,s=W.step,p=W.p,res=W.res,MED='rgba(214,120,60,.85)',WATER='rgba(120,190,220,.8)';
+  const P={R:'down',L:'down',cup:'desk',liq:null,pour:false,boba:null,yawn:false,zoom:false};
+  const rinse=an==='rinse'&&!res,take=an==='take'&&!res,RL=RINSE_LV[day]||RINSE_LV[0];
   // 拿杯子的順序：櫃台上握住 → 胸前 → 斜靠嘴邊喝 → 胸前 → 放回櫃台（幾格動作切換，像素遊戲的節奏）
-  const lift=(p,a,b)=>p<a?'desk':p<a+.14?'chest':p<b?'drink':p<b+.1?'chest':'desk';
-  if(seg<=0){const p=sp;P.R=lift(p,.08,.78);const lv=p<.36?.45:p<.75?.45*(1-(p-.36)/.39):0;P.liq=lv>0?[lv,MED,.45]:null;P.stain=resid&&lv<=0}
-  else if(seg===1){P.stain=resid;if(sp<.12)P.R='desk'}
-  else if(seg===2){const p=sp;P.stain=resid;
-    if(p<.06)P.R='desk';
-    else if(p<.38){P.R='reach';const lv=p<.12?0:Math.min(.6,(p-.12)/.24*.6);P.liq=lv>.02?[lv,WATER,.6]:null;P.stain=resid&&lv<.2;P.pour=p>=.12&&p<.37}
-    else{P.R=p<.48?'chest':p<.8?'drink':p<.9?'chest':'desk';P.stain=false;const lv=p<.54?.6:p<.78?.6*(1-(p-.54)/.24):0;P.liq=lv>0?[lv,WATER,.6]:null}}
-  // 藏杯：從破綻開始，杯子一路拿在櫃台下方（整段都在 RING.take 的紅圈裡），破綻結束後杯子不見
-  if(taken&&!W.res){const q=(W.t-W.a0)/W.dur;P.stain=false;P.liq=null;P.pour=false;if(q<1)P.R='low';else{P.R='down';P.cup=null}}
-  if(W.res&&an==='take'){P.R='down';P.cup='desk'}
-  // 自帶手搖飲：左手拿到嘴邊吸一口，然後放下（第 3 晚收到窗台下）
-  if(an==='own'&&W.t>=W.a0&&!W.res){const q=(W.t-W.a0)/W.dur,M2=[309,160],Q=OWNPOS[day]||OWNPOS[0];
-    if(q<.65){P.L='sip';P.boba=M2}else if(Q[1]<214)P.boba=Q}
+  if(s===0){P.R=p<.3?'desk':p<.7?'chest':p<2.4?'drink':p<2.8?'chest':'desk';
+    const lv=p<.9?.45:p<2.2?.45*(1-(p-.9)/1.3):0;P.liq=lv>0?[lv,MED,.45]:null}
+  else if(s===1){P.R=p<.3?'desk':'down';P.zoom=p>=.3}   /* 看杯子：杯子推到窗口前，放大杯底 */
+  else if(s===2){
+    if(p<.3)P.R='desk';
+    else if(p<1.6){P.R='reach';const lv=p<.4?0:Math.min(.6,(p-.4)/1.1*.6);P.liq=lv>.02?[lv,WATER,.6]:null;P.pour=p>=.4&&p<1.55}
+    else if(rinse){P.R=p<1.9?'chest':p<RINSE_T?'drink':p<2.8?'chest':p<3.2?'desk':'down';   /* 杯子只碰一下嘴唇就放下，水還在 */
+      P.liq=[p<1.9?.6:p<RINSE_T?.6-(.6-RL)*(p-1.9)/(RINSE_T-1.9):RL,WATER,.6]}
+    else{P.R=p<1.9?'chest':p<3.4?'drink':take?'low':p<3.7?'chest':p<4.1?'desk':'down';
+      const lv=p<2?.6:p<3.2?.6*(1-(p-2)/1.2):0;P.liq=lv>0?[lv,WATER,.6]:null}}
+  else if(rinse&&W.occ)P.liq=[RL,WATER,.6];   /* 開口說話之後：沒喝的水一直留在杯裡 */
+  // 藏杯：這一步杯子一直拿在櫃台下方（紅圈裡）；藥師進入下一步後，杯子就不見了
+  if(take&&W.occ){P.liq=null;P.pour=false;if(s===2)P.R='low';else{P.R='down';P.cup=null}}
+  // 自帶手搖飲：喝完藥左手拿到嘴邊吸一口，然後放在旁邊（一晚比一晚不明顯）
+  if(an==='own'&&!res){if(s===0&&p>=OWN_T[0]&&p<OWN_T[1]){P.L='sip';P.boba=[309,160]}else if(s>0||p>=OWN_T[1])P.boba=OWNPOS[day]||OWNPOS[0]}
   // 誘餌：用空著的那隻手（通常是右手，畫面左側）
   if(c.decoy&&dOn()&&c.decoy!=='glance'){const side=P.L==='down'?'L':P.R==='down'?'R':null;if(side)P[side]=c.decoy;if(c.decoy==='yawn')P.yawn=true;
     // 咳嗽：一手握拳掩嘴；另一手的杯子先停在胸前，不要靠到嘴邊（否則看起來像在喝水）
@@ -970,6 +974,24 @@ function watchPlan(c){
   return P;
 }
 function armOmit(c){if(!W)return '';const P=watchPlan(c);return (P.L!=='down'?'L':'')+(P.R!=='down'?'R':'')}
+/* 手搖飲放在櫃台邊時，只畫櫃台以上的部分（第 3 晚只露出杯蓋和吸管） */
+function bobaAt(X,Y){if(Y+32<=222){boba(X,Y);return}cx.save();cx.beginPath();cx.rect(0,0,640,222);cx.clip();boba(X,Y);cx.restore()}
+/* 看杯子：放大杯底（從上往下看）。杯底有一層淡淡的殘藥，所以下一步要加水涮杯 */
+function cupZoom(X,Y){
+  const mx=484,my=160,r=42;
+  cx.strokeStyle='rgba(255,253,248,.85)';cx.lineWidth=2;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(X+24,Y+4);cx.lineTo(mx-r*.75,my+r*.6);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle=OL;cx.beginPath();cx.arc(mx,my,r+4,0,Math.PI*2);cx.fill();
+  cx.save();cx.beginPath();cx.arc(mx,my,r,0,Math.PI*2);cx.clip();
+  cx.fillStyle='#CFC6B8';cx.fillRect(mx-r,my-r,2*r,2*r);
+  cx.fillStyle='#E6E1D6';cx.beginPath();cx.arc(mx,my,36,0,Math.PI*2);cx.fill();            /* 杯壁 */
+  cx.fillStyle='#FFFDF8';cx.beginPath();cx.arc(mx+2,my+5,22,0,Math.PI*2);cx.fill();         /* 杯底 */
+  cx.fillStyle='rgba(214,120,60,.22)';cx.beginPath();cx.ellipse(mx+4,my+9,18,12,.3,0,Math.PI*2);cx.fill();   /* 殘藥薄膜 */
+  cx.fillStyle='rgba(214,120,60,.5)';for(const [dx,dy,rr] of [[-6,14,2.2],[8,18,1.6],[15,8,1.8],[0,4,1.2],[-12,7,1.4],[20,-6,1.1]]){cx.beginPath();cx.arc(mx+dx,my+dy,rr,0,Math.PI*2);cx.fill()}
+  cx.strokeStyle=OL;cx.lineWidth=2;cx.beginPath();cx.arc(mx,my,36,0,Math.PI*2);cx.stroke();
+  cx.restore();
+  cx.strokeStyle='#E0A458';cx.lineWidth=3;cx.beginPath();cx.arc(mx,my,r+1,0,Math.PI*2);cx.stroke();
+  cx.fillStyle='rgba(45,42,38,.85)';cx.fillRect(mx-20,my+r+3,40,17);cx.fillStyle='#FFFDF8';cx.font='12px "DotGothic16",monospace';cx.textBaseline='top';cx.fillText('杯底',mx-12,my+r+5);
+}
 /* 觀察吞服（身體＋手臂分層的角色） */
 function watchArms(c,t,cup){
   const P=watchPlan(c),lk=c.lk,dx=charX-240,dy=charY-36,TAP=[447,182];
@@ -978,9 +1000,9 @@ function watchArms(c,t,cup){
   // 杯子：拿在手上時跟著那個姿勢的位置；放著時在櫃台上
   let X=null,Y=null;
   if(P.cup){const q=cupAt(P.R),held=!(P.R==='down'||P.R==='desk');X=q[0]+(held?dx:0);Y=q[1]+(held?dy:0)}
-  if(P.R!=='drink'&&X!==null&&Y<222){cup(X,Y,P.stain,P.liq);
+  if(P.R!=='drink'&&X!==null&&Y<222){cup(X,Y,P.liq);
     if(P.pour){cx.fillStyle=OL;cx.fillRect(TAP[0]+11,171,7,Y-171+8);cx.fillStyle='#3E8FB5';cx.fillRect(TAP[0]+12,171,5,Y-171+8);cx.fillStyle='#BFE3F0';cx.fillRect(TAP[0]+13,172+Math.floor(t/50)%10,2,4)}}
-  if(P.boba&&P.L!=='sip')boba(P.boba[0],P.boba[1]);
+  if(P.boba&&P.L!=='sip')bobaAt(P.boba[0],P.boba[1]);
   if(P.L==='sip')boba(P.boba[0]+dx,P.boba[1]+dy);
   // 打哈欠：嘴張開（畫在臉上，手在旁邊不蓋住；戴口罩的看不到嘴）
   if(P.yawn&&!(LOOK[lk]||{}).mask){const m=PDATA[lk][1],mx=charX+m[4],my=charY+m[5];cx.fillStyle=OL;cx.beginPath();cx.ellipse(mx,my+2,6,7.5,0,0,Math.PI*2);cx.fill();
@@ -992,6 +1014,7 @@ function watchArms(c,t,cup){
   // 咳嗽符號：拳頭外側三道短線，一閃一閃
   if(P.cough){const m=PDATA[lk][1],sd=P.cough==='L'?-1:1,bx=charX+80+sd*30,by=charY+m[5]-2;
     if(reduce||Math.floor(t/160)%2===0)for(const [ox,oy,w] of [[0,-9,6],[3,-2,7],[0,5,6]]){const x0=sd<0?bx-ox-w:bx+ox;cx.fillStyle=OL;cx.fillRect(x0-1,by+oy-1,w+2,4);cx.fillStyle='#FFFDF8';cx.fillRect(x0,by+oy,w,2)}}
+  if(P.zoom&&X!==null)cupZoom(X,Y);
 }
 /* 飲水機：放在窗口右側的櫃台上 */
 function drawDispenser(pour){
@@ -1008,9 +1031,7 @@ function boba(X,Y){cx.fillStyle=OL;cx.fillRect(X+9,Y-14,5,16);cx.fillStyle='#C85
   for(let i=0;i<30;i++){const w=Math.round(22-4*i/30),o=Math.round((22-w)/2);cx.fillStyle=OL;cx.fillRect(X+o-2,Y+i,w+4,1);cx.fillStyle=i<4?'#F2EEE6':i<9?'#EADFCF':'#C9A27A';cx.fillRect(X+o,Y+i,w,1);if(i>=22&&i<29){cx.fillStyle='#3A2B2B';for(let k=o+1;k<o+w-1;k+=4)cx.fillRect(X+k+(i%2),Y+i,2,1)}}
   cx.fillStyle=OL;cx.fillRect(X-3,Y-3,28,4);cx.fillStyle='#FFFDF8';cx.fillRect(X-2,Y-2,26,2);cx.fillStyle='rgba(255,253,248,.55)';cx.fillRect(X+3,Y+5,2,20)}
 function drawWatch(c,t){
-  const an=c.anom,f=W.t/W.len,L=W.len,skin=(LOOK[c.lk]&&SKIN[LOOK[c.lk].skin])||'#EBC3A0';
-  const lerp=(a,b,p)=>a+(b-a)*Math.max(0,Math.min(1,p));
-  const cloth=(LOOK[c.lk]&&LOOK[c.lk].cloth)||'#8C6A5D';
+  const skin=(LOOK[c.lk]&&SKIN[LOOK[c.lk].skin])||'#EBC3A0',cloth=(LOOK[c.lk]&&LOOK[c.lk].cloth)||'#8C6A5D';
   // 手臂＋握拳：從肩膀伸出袖子，拳頭握在物品側邊，三根手指扣在杯身前面
   const hand=(hx,hy,side)=>{const sh=side==='L'?[276,178]:[364,178],dir=side==='L'?-1:1;
     // 手肘：落在肩膀與拳頭之間，往外、往下彎，手臂才不會像一根棍子
@@ -1020,42 +1041,27 @@ function drawWatch(c,t){
     cx.fillStyle=OL;cx.fillRect(hx-2,hy-2,16,17);cx.fillStyle=skin;cx.fillRect(hx,hy,12,13);
     const fx=side==='L'?hx+10:hx-6;cx.fillStyle=OL;for(let k=0;k<3;k++){cx.fillRect(fx-1,hy+1+k*4,9,4)}cx.fillStyle=skin;for(let k=0;k<3;k++){cx.fillRect(fx,hy+2+k*4,7,2)}};
   // 紙杯：上寬下窄，杯口有捲邊，杯身一條灰青色帶；liq = [比例, 顏色]，以半透明畫出杯內液面
-  const cup=(X,Y,stain,liq)=>{const H=32,lv=liq?Math.round(H*liq[0]):0;
+  const cup=(X,Y,liq)=>{const H=32,lv=liq?Math.round(H*liq[0]):0;
     for(let i=0;i<H;i++){const w=Math.round(28-10*i/H),o=Math.round((28-w)/2);cx.fillStyle=OL;cx.fillRect(X+o-2,Y+i,w+4,1);
       const band=i>=12&&i<17;cx.fillStyle=band?'#588B8B':'#FFFDF8';cx.fillRect(X+o,Y+i,w,1);cx.fillStyle=band?'#3F6C6C':'#E6E1D6';cx.fillRect(X+o+w-5,Y+i,5,1);
-      if(lv&&i>=H-1-lv&&i<H-1&&!band){cx.fillStyle=liq[1];cx.fillRect(X+o,Y+i,w,1);if(i===H-1-lv){cx.fillStyle='rgba(255,253,248,.7)';cx.fillRect(X+o+2,Y+i,w-4,1)}}
-      if(stain&&!lv){const S=STAIN[day]||STAIN[0];if(i>=H-1-S[0]&&i<H-1){cx.fillStyle=i>=H-3?S[2]:S[1];cx.fillRect(X+o,Y+i,w,1)}}}
+      if(lv&&i>=H-1-lv&&i<H-1&&!band){cx.fillStyle=liq[1];cx.fillRect(X+o,Y+i,w,1);if(i===H-1-lv){cx.fillStyle='rgba(255,253,248,.7)';cx.fillRect(X+o+2,Y+i,w-4,1)}}}
     cx.fillStyle=OL;cx.fillRect(X-2,Y-3,32,5);cx.fillRect(X+7,Y+H,14,2);cx.fillStyle='#FFFDF8';cx.fillRect(X-1,Y-2,30,3);cx.fillStyle='#E6E1D6';cx.fillRect(X+22,Y-2,7,3)};
-  if(armsOn(c.lk)){watchArms(c,t,cup);watchBar(f,L,W.seg);return}
-  const MOUTH=[306,128],DESK=[396,190],TAP=[447,182],seg=W.seg,sp=seg>=0?(f-SEG[seg][1])/(SEG[seg][2]-SEG[seg][1]):0;
-  const MED='rgba(214,120,60,.85)',WATER='rgba(120,190,220,.8)';
-  let cp=null,stain=false,liq=null,pour=false;
-  drawDispenser(pour);
-  const taken=an==='take'&&W.t>=W.a0,resid=an==='cup'&&!W.res;
-  // 杯內狀態一路連續：藥 → 喝完（可能殘留）→ 接水 → 喝完 → 空杯
-  if(seg<=0){const p=sp;cp=p<.3?[lerp(DESK[0],MOUTH[0],p/.3),lerp(DESK[1],MOUTH[1],p/.3)]:p<.8?MOUTH:[lerp(MOUTH[0],DESK[0],(p-.8)/.2),lerp(MOUTH[1],DESK[1],(p-.8)/.2)];
-    const lv=p<.35?.45:p<.75?.45*(1-(p-.35)/.4):0;liq=lv>0?[lv,MED]:null;stain=resid&&lv<=0}
-  else if(seg===1){cp=DESK;stain=resid}
-  else if(seg===2){const p=sp;
-    if(p<.12){cp=[lerp(DESK[0],TAP[0],p/.12),lerp(DESK[1],TAP[1],p/.12)];stain=resid}
-    else if(p<.38){cp=TAP;const lv=Math.min(.6,(p-.12)/.24*.6);liq=lv>.02?[lv,WATER]:null;stain=resid&&lv<.2;pour=p<.37}
-    else if(taken){const q=(W.t-W.a0)/W.dur;cp=q<1?[lerp(MOUTH[0],290,q),lerp(MOUTH[1],230,q)]:null}
-    else{cp=p<.52?[lerp(TAP[0],MOUTH[0],(p-.38)/.14),lerp(TAP[1],MOUTH[1],(p-.38)/.14)]:p<.8?MOUTH:[lerp(MOUTH[0],DESK[0],(p-.8)/.2),lerp(MOUTH[1],DESK[1],(p-.8)/.2)];
-      const lv=p<.56?.6:p<.78?.6*(1-(p-.56)/.22):0;liq=lv>0?[lv,WATER]:null}}
-  else cp=taken&&!W.res?null:DESK;
-  if(taken&&!W.res&&seg>2)cp=null;if(W.res&&an==='take')cp=DESK;
-  if(cp&&cp[1]<222){const X=Math.round(cp[0]),Y=Math.round(cp[1]);cup(X,Y,stain,liq);
-    if(pour){cx.fillStyle=OL;cx.fillRect(TAP[0]+11,171,7,Y-171+8);cx.fillStyle='#3E8FB5';cx.fillRect(TAP[0]+12,171,5,Y-171+8);cx.fillStyle='#BFE3F0';cx.fillRect(TAP[0]+13,172+Math.floor(t/50)%10,2,4)}
-    // 杯子放在櫃台或接水時手放開；拿起來移動、喝的時候才握著
-    const rest=(cp===DESK||cp===TAP);if(!rest)hand(X+22,Y+9,'R')}
-  if(an==='own'&&W.t>=W.a0&&!W.res){const q=(W.t-W.a0)/W.dur,M2=[309,160],P=OWNPOS[day]||OWNPOS[0],at=q<.65?M2:q<1?[lerp(M2[0],P[0],(q-.65)/.35),lerp(M2[1],P[1],(q-.65)/.35)]:P;if(at[1]<214){const X=Math.round(at[0]),Y=Math.round(at[1]);boba(X,Y);if(q<1)hand(X-12,Y+10,'L')}}
-  if(c.decoy==='scratch'&&dOn())hand(282,58,'L');
-  watchBar(f,L,seg);
+  if(armsOn(c.lk)){watchArms(c,t,cup);watchBar();return}
+  /* 沒有手臂圖層（圖讀不到）時：杯子照同一個計畫移動，手用程式畫 */
+  const P=watchPlan(c),TAP=[447,182],AT={desk:[396,190],down:[396,190],chest:[330,158],drink:[306,128],reach:TAP,low:[292,200]};
+  drawDispenser(P.pour);
+  if(P.cup){const q=AT[P.R]||AT.desk,X=q[0],Y=q[1];if(Y<222){cup(X,Y,P.liq);
+    if(P.pour){cx.fillStyle=OL;cx.fillRect(TAP[0]+11,171,7,Y-171+8);cx.fillStyle='#3E8FB5';cx.fillRect(TAP[0]+12,171,5,Y-171+8)}
+    if(P.R!=='down'&&P.R!=='desk'&&P.R!=='reach')hand(X+22,Y+9,'R')}
+    if(P.zoom)cupZoom(X,Y)}
+  if(P.boba){if(P.L==='sip'){boba(P.boba[0],P.boba[1]);hand(P.boba[0]-12,P.boba[1]+10,'L')}else bobaAt(P.boba[0],P.boba[1])}
+  if(P.L==='scratch'||P.R==='scratch')hand(282,58,'L');
+  watchBar();
 }
-/* 觀察窗進度 */
-function watchBar(f,L,seg){
-  cx.fillStyle='rgba(45,42,38,.85)';cx.fillRect(150,240,340,30);cx.fillStyle='#588B8B';cx.fillRect(153,262,Math.round(334*Math.min(1,f)),5);
-  cx.fillStyle='#FFFDF8';cx.font='15px "DotGothic16",monospace';cx.textBaseline='top';cx.fillText(`觀察中 ${Math.max(0,Math.ceil(L-W.t))}s　${seg>=0?SEG[seg][0]:''}${W.paused?'　⏸ 已喊停':''}`,158,244);
+/* 觀察中的小標籤（不顯示步驟清單：按鈕本身就是步驟） */
+function watchBar(){
+  const t=W.paused?'觀察吞服　⏸ 已喊停':'觀察吞服';cx.font='15px "DotGothic16",monospace';cx.textBaseline='top';
+  cx.fillStyle='rgba(45,42,38,.85)';cx.fillRect(150,244,cx.measureText(t).width+16,24);cx.fillStyle='#FFFDF8';cx.fillText(t,158,248);
 }
 /* ---------- 文件 ---------- */
 function row(k,label,v,cls=''){return `<div class="row f" data-k="${k}" data-v="${esc(v)}"><span class="k">${label}</span><span class="v ${cls}">${esc(v)}</span></div>`}
@@ -1129,7 +1135,7 @@ const COACH=[
  {t:'點<b>證件上的照片</b>，確認是不是本人。',hl:['#ph','#tabs [data-t="0"]'],need:'face+photo'},
  {t:'點證件的<b>姓名、出生、證號</b>，會自動和系統比對（三個都要點）。',hl:['.doc.idc .row[data-k=name]','.doc.idc .row[data-k=birth]','.doc.idc .row[data-k=idno]','#tabs [data-t="0"]'],need:'idchk'},
  {t:'在系統點<b>處方效期</b>和<b>今日紀錄</b>，會自動和今天比對。',hl:['.doc.sys .row[data-k=valid]','.doc.sys .row[data-k=today]','#tabs [data-t="1"]'],need:'datechk'},
- {t:'都確認了：按<b>「給藥」</b>蓋章。之後不會再有提示，耐心也會開始倒數。<b>每一位都要做完這幾步再蓋章</b>，章蓋對但步驟漏了，一樣會收到稽核單。',hl:['#acts .give'],need:'act'}
+ {t:'都確認了：按<b>「給藥」</b>蓋章，接著照下方的按鈕一步一步看他服藥。教學到這裡為止，之後不會再有提示，耐心也會開始倒數。<b>每一位都要做完這幾步再蓋章</b>，章蓋對但步驟漏了，一樣會收到稽核單。',hl:['#acts .give'],need:'act'}
 ];
 function coachShow(){
   document.querySelectorAll('.pulse').forEach(e=>e.classList.remove('pulse'));
@@ -1172,9 +1178,16 @@ function loadCase(){
 function setActs(mode){
   const A=$('#acts');
   if(mode==='doc')A.innerHTML=`<button class="give" data-a="give">給藥<span class="mh">（當面服用）</span><kbd>1</kbd></button><button class="hold" data-a="hold">暫緩<span class="mh">・通報醫師</span><kbd>2</kbd></button><button class="deny" data-a="deny">拒絕給藥<kbd>3</kbd></button>`;
-  else if(mode==='sw')A.innerHTML=`<button class="deny stop" data-a="stop">✋ 喊停！<span class="mh">（看到怪動作就按）</span><kbd>1</kbd></button>`;
+  else if(mode==='sw'){
+    /* 觀察吞服：一次一顆主要按鈕（下一個指令）；放行隨時可以按（跳過步驟會開流程稽核單）；喊停給病人自己突然做的事 */
+    const s=W.step,rd=W.ready,dis=rd?'':' disabled',last=s>=3;
+    const main=last?`<button class="give main" data-a="ok"${dis}>${STEP[4]}<kbd>1</kbd></button>`
+      :`<button class="give main" data-a="next"${dis}>${s===0&&!rd?'看他喝完……':STEP[s+1]}<kbd>1</kbd></button>`;
+    const sec=last?`<button class="ghost" data-a="open"${rd&&!W.opened?'':' disabled'}>請他張口給我看<kbd>2</kbd></button>`
+      :`<button class="ghost" data-a="ok"${s>0||rd?'':' disabled'}>${STEP[4]}<kbd>2</kbd></button>`;
+    A.innerHTML=main+sec+`<button class="deny stop" data-a="stop">✋ 喊停<kbd>空白</kbd></button>`}
   else if(mode==='rsn'){const rs=reasons(pend);A.innerHTML=rs.map((r,i)=>`<button class="${pend}" data-a="r:${r.id}">${r.t}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="back">先不要，回去再看看<kbd>${rs.length+1}</kbd></button>`}
-  else A.innerHTML=`<button class="hold" data-a="cup">杯底有藥<kbd>1</kbd></button><button class="hold" data-a="cheek">藥含在嘴裡<kbd>2</kbd></button><button class="hold" data-a="own">自帶飲料配藥<kbd>3</kbd></button><button class="deny" data-a="take">把杯子帶走<kbd>4</kbd></button><button class="ghost" data-a="none">看錯了，繼續<kbd>5</kbd></button>`;
+  else A.innerHTML=STOPR.map((r,i)=>`<button class="${r[2]}" data-a="w:${r[0]}">${r[1]}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="none">看錯了，繼續<kbd>${STOPR.length+1}</kbd></button>`;
   A.className='acts'+(mode==='doc'?'':' '+(mode==='rsn'?'why':mode));document.body.classList.toggle('swmode',mode!=='doc');
   A.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.a));
 }
@@ -1222,32 +1235,40 @@ function decide(a,why,c,st){
     say(c.name,a==='give'?'謝謝～明天見！':(level>=2?'哼！什麼爛規定！':'……好吧，我知道了。'),level>=2&&a!=='give');
     next();
 }
-/* ---------- 觀察吞服：固定觀察窗 ---------- */
-const SEG=[['喝藥',0,.12],['杯子給你看',.12,.34],['加水再喝',.34,.6],['放下杯子',.6,.74],['開口說話',.74,1]];
-const AT={cup:.14,take:.55,tissue:.62,own:.62,cheek:.76},DT={glance:.2,cough:.45,scratch:.64,yawn:.82};
-const LEN=[12,11,10],DUR=[3.2,2.6,2.2],GRACE=[2,1.6,1.2];
+/* ---------- 觀察吞服：藥師一步一步下指令 ----------
+   按鈕就是 R8 的標準步驟：看他喝完 →「看杯子」→「請他加水再喝」→「請他開口說話」→「確認吞服，放行」。
+   每一步的動作做完就停在最後的姿勢，等藥師下一個指令；不計時、不自動放行。
+   難度靠細微，不靠速度：破綻的證據會一直留著，直到藥師進入下一步。 */
+const STEP=['看他喝完','看杯子','請他加水再喝','請他開口說話','確認吞服，放行'];
+const SLEN=[3.2,.8,4.4,1.2];        /* 每一步動作的秒數（之後停住等指令） */
+const OWN_T=[3.1,4.5];               /* 自帶手搖飲：喝完藥後第幾秒拿起來吸、第幾秒放下 */
+const RINSE_T=2.5,TAKE_T=3.4;        /* 涮杯的水沒喝：杯子碰一下嘴唇就放下；藏杯：喝完不放回櫃台 */
+const DECOY_T=[.15,1.45];            /* 誘餌在「加水再喝」這一步的第幾秒出現、消失（接水時空著的那隻手） */
 /* 破綻細微程度：第 1 晚明顯 → 第 3 晚細微 */
-const STAIN=[[9,'#E0A458','#C8553D'],[6,'#E8BD84','#D9876F'],[3,'#EDD0A8','#E3B39A']];
-const OWNPOS=[[346,188],[258,192],[300,240]];
-const HANDLE={own:'請他改喝窗口的水、飲料先收起來',cup:'請他加水補喝',cheek:'請他喝水、開口說話',tissue:'收回紙巾並通報',take:'收回杯子並通報'};
-const DESC={own:'喝完藥拿自己帶的手搖飲吸了一口',cup:'杯底還留著一層藥',cheek:'抿著嘴只點頭，藥還含在嘴裡',tissue:'用紙巾按嘴角後收進口袋',take:'喝完沒把杯子放回，往窗台下藏'};
-const WHY={own:'自帶飲料可能被用來把藥吐進去帶走。配藥只能用窗口提供的水。',cup:'杯底還留著藥就放行，劑量不足，也可能被帶走。要請他加水涮杯、喝乾淨。',cheek:'藥含在嘴裡沒吞，離開後可能吐出轉賣。要請他喝水、開口說話確認。',tissue:'紙巾裡可能吐了藥，要當場收回並通報。',take:'杯子不能讓病人帶走，裡面可能殘留藥物，要收回並通報。'};
+const RINSE_LV=[.55,.38,.22];        /* 涮杯的水沒喝下去：杯裡還剩多少水 */
+const OWNPOS=[[346,188],[258,192],[262,212]];  /* 手搖飲吸完放哪裡：正前方 → 身旁 → 收到窗台邊，只露出杯蓋和吸管 */
+const HANDLE={own:'請他改喝窗口的水、飲料先收起來',rinse:'請他把杯裡的水喝完',cheek:'請他張口給你看，再喝水吞下',take:'收回杯子並通報'};
+const DESC={own:'喝完藥拿自己帶的手搖飲吸了一口',rinse:'加水涮杯後，杯子只碰了一下嘴唇，水還在杯裡',cheek:'請他開口說話，他只點頭、抿著嘴，藥還含在嘴裡',take:'喝完沒把杯子放回櫃台，往窗台下藏'};
+const WHY={own:'自帶飲料可能被用來把藥吐進去帶走。配藥只能用窗口提供的水。',rinse:'涮杯的水裡有杯壁上的殘藥，沒喝下去等於劑量不足，水和藥也可能被帶走。要看著他把水喝完。',cheek:'藥含在嘴裡沒吞，離開後可能吐出轉賣。病人只點頭不說話時，要請他張口給你看。',take:'杯子不能讓病人帶走，裡面可能殘留藥物，要收回並通報。'};
+const STOPR=[['rinse','涮杯的水沒喝','hold'],['own','自帶飲料配藥','hold'],['take','把杯子藏起來','deny']];  /* 喊停後可選的原因（含藥另外由「請他張口」處理） */
 /* ---------- 服藥過程隨機對話語庫 ---------- */
 const DLG={
   drink:['（接過藥杯，一口喝下）','（皺著眉頭把藥喝完）','（說聲謝謝，仰頭喝下去）','（吹了吹杯子，慢慢喝完）','（捏著鼻子一口氣喝掉）','（喝完咂了咂嘴）'],
-  show:['（把杯子放回窗口給你看）','（把空杯子推到窗口前）','（把杯子轉過來給你看杯底）','（把杯子輕輕放在窗台上）'],
-  water:['（到飲水機加水涮杯，再喝一口）','（接了半杯水，搖一搖喝掉）','（加水沖一沖杯子，喝下去）','（接水把杯子涮乾淨，喝完）'],
-  wipe:['（用手背擦擦嘴）','（拿紙巾擦擦嘴，丟進垃圾桶）','（清了清喉嚨）','（舔了舔嘴唇）','（把杯子放下，整理一下外套）'],
-  wipeTissue:['（拿紙巾按了按嘴角）','（拿紙巾擦了擦嘴）'],
+  show:['（把杯子推到窗口前給你看）','好，杯子給你看。','（把杯子轉過來給你看杯底）','（把杯子輕輕放在窗台上）'],
+  water:['（到飲水機加水涮杯，喝下去）','（接了半杯水，搖一搖喝掉）','（加水沖一沖杯子，仰頭喝完）','（接水把杯子涮一涮，喝下去）'],
+  // 涮杯的水沒喝下去：旁白一樣平淡，證據在杯子裡
+  rinseFake:['（接了半杯水，搖一搖，舉到嘴邊）','（加水沖一沖杯子，碰了碰嘴唇）','（到飲水機加水涮杯，舉起來）'],
+  // 藥師的指令
+  cmd:{1:['杯子給我看一下。','杯子轉過來給我看喔。'],2:['麻煩到飲水機加一點水，涮一涮杯子，喝下去。','再加一點水涮杯子，一樣喝掉喔。'],open:['嘴巴張開給我看一下。','可以張開嘴讓我看一下嗎？'],ok:['好，可以了，明天見。','好了，路上小心。']},
+  open:['（張開嘴）啊——……這樣可以了吧？','（愣了一下，張開嘴）……沒東西啊。','（張嘴給你看）啊——。剛剛不是講過話了？'],
   // 開口說話：藥師的一句開放式問題 + 病人回答（能清楚說話＝嘴裡沒含藥）
   talk:[['今天還好嗎？','還不錯，今天工作比較順。'],['最近睡得好嗎？','還可以，比上禮拜好多了。'],['今天怎麼過來的？','騎車啊，雨好大，褲子都濕了。'],['晚餐吃了嗎？','還沒，等一下去吃麵。'],['最近工作忙嗎？','忙啊，這禮拜都在加班。'],['藥的味道還可以嗎？','還是有點苦，不過習慣了。'],['明天也是這個時間來嗎？','對啊，差不多這個時間。'],['最近有沒有哪裡不舒服？','沒有啦，都還好。'],['家裡都好嗎？','都好，我媽叫我要按時來。'],['外面還在下雨嗎？','下很大欸，你們下班要小心。'],['這禮拜有回診嗎？','有，醫師說維持一樣的量。'],['最近心情怎麼樣？','普普通通啦，沒什麼特別的。']],
   talkHasty:[['今天還好嗎？','好啦好啦，我趕時間。'],['最近睡得好嗎？','還行，可以走了吧？'],['晚餐吃了嗎？','等一下吃，我先走了喔。']],
   cheek:['嗯。（點點頭）','嗯嗯。（抿著嘴點頭）','（比了個 OK 的手勢）','……（笑一笑，沒出聲）','嗯哼。（揮揮手）'],
   bye:['謝謝藥師～明天見！','掰掰，辛苦了。','明天見喔。','謝啦，藥師下班小心騎車。','好，那我先走了。','藥師辛苦了，晚安～'],
   byeHasty:['走了走了。','明天見啦。','掰。'],
-  caught:{cup:['（加水把杯底涮乾淨，喝下）','喔，沒喝乾淨喔？（加水再喝一次）','（有點尷尬地把杯底喝完）'],
-    cheek:['（喝了一口水，吞下去）……好啦，吞了。','（咕嘟吞下）……剛剛只是還沒吞完啦。','（喝口水吞下，張開嘴給你看）啊——這樣可以了吧。'],
-    tissue:['（不情願地把紙巾交出來）……','……（從口袋掏出紙巾）喔。','（把紙巾放到窗台上，不看你）'],
+  caught:{rinse:['喔，要喝完喔？（把杯裡的水喝掉）','（有點尷尬地把水喝完）','……好啦。（仰頭喝乾）'],
+    cheek:['（張開嘴，藥水還含在嘴裡）……（喝了一口水，吞下去）好啦，吞了。','（咕嘟吞下）……剛剛只是還沒吞完啦。','（張嘴被看到，只好喝口水吞下）……這樣可以了吧。'],
     own:['喔……好啦，飲料先收起來。（改喝一口窗口的水）','（把手搖杯放到腳邊）水就水嘛。','我只是口渴啦……好，我喝你們的水。'],
     take:['（把杯子放回窗口）……喔。','我只是想拿去丟啦……（把杯子交回）','（嘟囔著把杯子推回來）']},
   falseStop:['幹嘛啦？我又沒怎樣。','你在看什麼？','到底要不要讓我走？','怎樣？我做錯什麼了嗎？','你這樣盯著我很不舒服欸。','我都照做了啊！'],
@@ -1256,61 +1277,88 @@ const DLG={
 const lastD={};
 function pickD(arr,key){if(arr.length<2)return arr[0];let x;do{x=arr[Math.floor(Math.random()*arr.length)]}while(key&&x===lastD[key]);if(key)lastD[key]=x;return x}
 
-let W=null,watchTaught=false;
+let W=null;
+/* 這一步的動作要幾秒（自帶手搖飲的人喝完藥還會吸一口） */
+function stepLen(c,s){return s===0&&c.anom==='own'&&!W.res?OWN_T[1]+.4:(SLEN[s]||0)}
 function watchStart(c){
-  phase='swallow';react=null;const L=LEN[day];
-  W={t:0,len:L,dur:DUR[day],grace:GRACE[day],res:false,paused:false,seg:-1,said:{},a0:c.anom?AT[c.anom]*L:0,d0:c.decoy?DT[c.decoy]*L:0};
+  phase='swallow';react=null;
+  W={step:0,p:0,ready:false,res:false,occ:false,paused:false,opened:false,fin:false,said:{},sw:[]};
+  meHide();say(c.name,pickD(DLG.drink,'drink'));
   setActs('sw');patUI();setTimeout(()=>{if(phase==='swallow')$('#stamp').className='stamp px'},650);
-  if(!watchTaught){$('#coach').innerHTML='<b>觀察吞服</b>：盯著病人喝藥、給你看杯子、加水再喝、開口。看到怪動作就按<b>「喊停！」</b>選原因；沒問題就看完，時間到自動放行。';$('#coach').classList.add('show')}
 }
-function aOn(){const c=cur();return c.anom&&W.t>=W.a0&&W.t<W.a0+W.dur}
-function aAccept(){const c=cur();if(!c.anom||W.t<W.a0)return false;if(c.anom==='take'||c.anom==='cheek'||c.anom==='own')return true;return W.t<W.a0+W.dur+W.grace}
-function dOn(){const c=cur();return c.decoy&&W.t>=W.d0&&W.t<W.d0+1.3}
+/* 誘餌出現中：只在「加水再喝」這一步，用空著的那隻手 */
+function dOn(){const c=cur();return !!(c&&c.decoy&&W&&W.step===2&&W.p>=DECOY_T[0]&&W.p<DECOY_T[1])}
+/* 藥師下一個指令：進到第 s 步（1 看杯子、2 請他加水再喝、3 請他開口說話） */
+function watchGo(s){
+  const c=cur();W.step=s;W.p=0;W.ready=false;W.sw.push(s);
+  if(s===1)qa(pickD(DLG.cmd[1]),c.name,pickD(DLG.show,'show'));
+  else if(s===2)qa(pickD(DLG.cmd[2]),c.name,c.anom==='rinse'&&!W.res?pickD(DLG.rinseFake,'rf'):pickD(DLG.water,'water'));
+  else if(s===3){const q=pickD(c.hasty?DLG.talkHasty:DLG.talk,'talk'),ch=c.anom==='cheek'&&!W.res;qa(q[0],c.name,ch?pickD(DLG.cheek,'cheek'):q[1],c.hasty&&!ch)}
+  setActs('sw');
+}
 function watchTick(dt){
-  if(W.paused||W.res)return;const c=cur();W.t+=dt;const f=W.t/W.len;
-  const si=SEG.findIndex(s=>f>=s[1]&&f<s[2]);
-  if(si!==W.seg&&si>=0){W.seg=si;
-    let line;
-    if(si===0)line=pickD(DLG.drink,'drink');
-    else if(si===1)line=pickD(DLG.show,'show');
-    else if(si===2)line=pickD(DLG.water,'water');
-    else if(si===3)line=c.anom==='own'&&day===0?'（拿起自己帶的手搖飲，吸了一口）':pickD(DLG.wipe,'wipe');
-    else{const q=pickD(c.hasty?DLG.talkHasty:DLG.talk,'talk');qa(q[0],c.name,c.anom==='cheek'?pickD(DLG.cheek,'cheek'):q[1],c.hasty&&c.anom!=='cheek');line=null}
-    if(si===0)meHide();
-    if(line)say(c.name,line)}
-  if(c.decoy&&!W.said.d&&W.t>=W.d0){W.said.d=1;say(c.name,pickD(DLG.decoy[c.decoy]));if(c.decoy==='glance')react='nervous';if(c.decoy==='yawn')react='sleepy';if(c.decoy==='cough')sfx.tap(1)}
-  if(W.said.d===1&&W.t>=W.d0+1.3){W.said.d=2;if(react==='nervous'||react==='sleepy')react=null}
-  if(c.anom==='cheek'){react=W.t>=W.a0&&W.t<W.a0+W.dur?'puff':(react==='puff'?null:react)}
-  if(W.t>=W.len)watchEnd();
+  if(!W||W.paused||W.fin)return;const c=cur();W.p+=dt;const s=W.step,p=W.p;
+  /* 破綻發生：證據一直留著，直到藥師進入下一步；抓到以前隨時都可以喊停 */
+  if(c.anom&&!W.occ&&!W.res&&((c.anom==='own'&&s===0&&p>=OWN_T[0])||(c.anom==='rinse'&&s===2&&p>=RINSE_T)||(c.anom==='take'&&s===2&&p>=TAKE_T)||(c.anom==='cheek'&&s===3))){
+    W.occ=true;if(c.anom==='own'&&day===0)say(c.name,'（拿起自己帶的手搖飲，吸了一口）')}
+  if(!W.ready&&p>=stepLen(c,s)){W.ready=true;setActs('sw')}
+  if(c.decoy&&!W.said.d&&dOn()){W.said.d=1;say(c.name,pickD(DLG.decoy[c.decoy]));if(c.decoy==='glance')react='nervous';if(c.decoy==='yawn')react='sleepy';if(c.decoy==='cough')sfx.tap(1)}
+  if(W.said.d===1&&!dOn()){W.said.d=2;if(react==='nervous'||react==='sleepy')react=null}
+  /* 含藥：請他開口說話時，臉頰鼓鼓的、只點頭 */
+  if(c.anom==='cheek')react=W.occ&&!W.res?'puff':(react==='puff'?null:react);
+}
+/* 病人耐心扣一點（誤喊停、對正常說話的人要求張口） */
+function annoy(f){waited=Math.min(limit,waited+limit*f);const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();if(r<=0){leave();return true}return false}
+/* 抓到破綻：病人照做，觀察繼續（剩下的步驟一樣要做完） */
+function catchIt(a,c,st){
+  W.res=true;W.occ=true;score+=5;st.swallow++;
+  if(!quiet()){cutIn('抓到了！','catch');duckMus(.55,.7);if(SFXBUF.catch)playB('catch');else sfx.good()}
+  react='nervous';say(c.name,pickD(DLG.caught[a]));
+  const rw=rowOf(c);rw.watch='caught';rw.anom=a;
+  if(!quiet()){logp(`觀察吞服：${DESC[a]} → ${HANDLE[a]}。`,'g');toast(`抓到了！${HANDLE[a]} +5`)}else logp(`你：${HANDLE[a]}。`,'t');
+  goalUI();setActs('sw');
+}
+const DECOY_TIP={cough:'只是嗆到咳嗽，不是破綻。',scratch:'抓頭是正常動作，不是破綻。',glance:'東張西望不代表藏藥。',yawn:'打哈欠不是破綻。'};
+/* 喊停後選的原因 */
+function stopWhy(r,c,st){
+  W.paused=false;
+  if(c.anom===r&&W.occ&&!W.res)return catchIt(r,c,st);
+  let tip;
+  if(c.decoy&&W.step===2&&W.p>=DECOY_T[0]&&W.p<DECOY_T[1]+1.5)tip=DECOY_TIP[c.decoy];
+  else if(c.anom===r&&W.res)tip='這個問題剛剛已經處理好了。';
+  else if(c.anom===r)tip='還沒發生，你喊得太早了。';
+  else if(c.anom&&W.occ&&!W.res)tip='是有問題，但不是這個原因。';
+  else tip='病人沒有這個問題。';
+  react='impatient';say(c.name,pickD(DLG.falseStop,'fs'),c.hasty);cutIn('……欸？','oops');duckMus(.35,.7);if(SFXBUF.oops)playB('oops',.8);else sfx.mad(1);toast(quiet()?'病人不太高興（耐心 -15%）':tip+' 病人耐心 -15%');
+  st.false=(st.false||0)+1;const rw=rowOf(c);rw.fs=(rw.fs||0)+1;st.fs.push({name:c.name,tip});setActs('sw');
+  annoy(.15);
 }
 function watchAct(a,c,st){
-  if(!W||W.res)return;
-  if(a==='stop'){if(W.paused)return;W.paused=true;W.stopAt=W.t;setActs('why');cutIn('等一下！','stop');duckMus(0,1.1);if(SFXBUF.stop)playB('stop');else sfx.stamp();return}
-  if(!W.paused)return;
-  if(a==='none'){W.paused=false;setActs('sw');return}
-  const ok=c.anom===a&&aAccept();
-  if(ok){W.res=true;score+=5;st.swallow++;if(!quiet()){cutIn('抓到了！','catch');duckMus(.55,.7);if(SFXBUF.catch)playB('catch');else sfx.good()}react='nervous';
-    say(c.name,pickD(DLG.caught[a]));
-    rowOf(c).watch='caught';rowOf(c).anom=a;
-    if(!quiet()){logp(`觀察吞服：${DESC[a]} → ${HANDLE[a]}。`,'g');toast(`抓到了！${HANDLE[a]} +5`)}else logp(`喊停：${HANDLE[a]}。`,'t');
-    if(!watchTaught){watchTaught=true;$('#coach').classList.remove('show')}
-    goalUI();next();return}
-  let tip;
-  if(dOn()||(c.decoy&&Math.abs(W.t-W.d0-.6)<1.5))tip={cough:'只是嗆到咳嗽，不是破綻。',scratch:'抓頭是正常動作，不是破綻。',glance:'東張西望不代表藏藥。',yawn:'打哈欠不是破綻。'}[c.decoy];
-  else if(c.anom===a)tip=W.t<W.a0?'還沒發生，你喊得太早了。':'時機過了，要在看到的當下喊停。';
-  else if(c.anom&&aOn())tip='是有問題，但不是這個原因。';
-  else tip='病人沒有這個問題。';
-  waited=Math.min(limit,waited+limit*.15);react='impatient';say(c.name,pickD(DLG.falseStop,'fs'),c.hasty);cutIn('……欸？','oops');duckMus(.35,.7);if(SFXBUF.oops)playB('oops',.8);else sfx.mad(1);toast(quiet()?'病人不太高興（耐心 -15%）':tip+' 病人耐心 -15%');
-  st.false=(st.false||0)+1;const rw=rowOf(c);rw.fs=(rw.fs||0)+1;st.fs.push({name:c.name,tip});W.paused=false;setActs('sw');
-  const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();
-  if(r<=0)leave();
+  if(!W||W.fin)return;
+  if(a==='stop'){if(W.paused)return;W.paused=true;setActs('why');cutIn('等一下！','stop');duckMus(0,1.1);if(SFXBUF.stop)playB('stop');else sfx.stamp();return}
+  if(W.paused){if(a==='none'){W.paused=false;setActs('sw')}else if(a.indexOf('w:')===0)stopWhy(a.slice(2),c,st);return}
+  if(!W.ready)return;
+  if(a==='next'&&W.step<3)watchGo(W.step+1);
+  else if(a==='open'&&W.step>=3&&!W.opened){W.opened=true;
+    if(c.anom==='cheek'&&!W.res){meSay(pickD(DLG.cmd.open));catchIt('cheek',c,st)}
+    else{qa(pickD(DLG.cmd.open),c.name,pickD(DLG.open,'open'),c.hasty);logp(`你請 ${c.name} 張口：嘴裡沒有藥。（耐心 -10%）`,'t');setActs('sw');annoy(.1)}}
+  else if(a==='ok'&&(W.step>0||W.ready))watchEnd();
 }
+/* 確認吞服，放行：漏看的破綻、跳過的步驟都在這裡結算 */
 function watchEnd(){
-  const c=cur(),st=dayStats[day];W.res=true;
-  const rw=rowOf(c);
-  if(c.anom){st.bad++;rw.watch='missed';rw.anom=c.anom;slips.push({day:day+1,name:c.name,you:'沒喊停就放行',ans:HANDLE[c.anom],why:`第 ${Math.max(1,Math.round(W.a0))} 秒：${DESC[c.anom]}。${WHY[c.anom]}`,rule:'R8',rp:{c:clone(c),a0:W.a0,dur:W.dur,len:W.len,d0:W.d0,day}});if(!quiet()){sfx.bad();toast('稽核單：漏看了——'+DESC[c.anom])}react='happy';say(c.name,pickD(c.hasty?DLG.byeHasty:DLG.bye,'bye'))}
-  else{rw.watch=c.decoy?'decoy':'clean';react='happy';say(c.name,pickD(c.hasty?DLG.byeHasty:DLG.bye,'bye'));if(!quiet())toast(c.decoy?'對，那只是正常動作。安全服藥 ✓':'觀察完成，安全服藥 ✓')}
-  if(!watchTaught){watchTaught=true;$('#coach').classList.remove('show')}
+  const c=cur(),st=dayStats[day],rw=rowOf(c),an=c.anom;W.fin=true;
+  const skip=[1,2,3].filter(s=>W.sw.indexOf(s)<0).map(s=>STEP[s]);
+  if(skip.length)rw.wmiss=skip;
+  /* 含藥、自帶飲料不管有沒有照步驟都已經發生；涮杯的水、藏杯要走到那一步才會發生 */
+  const missed=an&&!W.res&&(W.occ||an==='cheek'||an==='own');
+  if(missed){st.bad++;rw.watch='missed';rw.anom=an;
+    slips.push({day:day+1,name:c.name,you:'沒發現就放行',ans:HANDLE[an],why:`${DESC[an]}。${WHY[an]}${skip.length?`（另外，放行前沒有：${skip.join('、')}）`:''}`,rule:'R8',rp:{c:clone(c),day}});
+    if(!quiet()){sfx.bad();toast('稽核單：漏看了——'+DESC[an])}}
+  else if(skip.length){st.bad++;st.proc++;score=Math.max(0,score-4);if(rw.watch!=='caught')rw.watch='skip';
+    slips.push({day:day+1,name:c.name,proc:1,you:`觀察吞服沒有「${skip.join('」「')}」就放行`,ans:'看他喝完 → 看杯子 → 請他加水再喝 → 請他開口說話，做完再放行',why:'每一步都在確認一件事：杯子裡剩多少、涮杯的水有沒有喝下去、嘴裡有沒有含藥。跳過一步，就看不到那一步才會露出來的問題。',rule:'R8'});
+    if(!quiet()){sfx.bad();toast(`流程稽核單：沒有${skip.join('、')}就放行`)}}
+  else{if(rw.watch!=='caught')rw.watch=c.decoy?'decoy':'clean';if(!quiet()&&rw.watch!=='caught')toast(c.decoy?'對，那只是正常動作。安全服藥 ✓':'觀察完成，安全服藥 ✓')}
+  react='happy';qa(pickD(DLG.cmd.ok),c.name,pickD(c.hasty?DLG.byeHasty:DLG.bye,'bye'));
   goalUI();next();
 }
 function leave(){
@@ -1364,21 +1412,24 @@ function meaningHtml(st,head){
   return items.length?`<div class="meaning"><b>${head||'今晚你守住了'}</b><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`:'';
 }
 /* ---------- 漏看回放 ---------- */
-const MOUTH0=[306,128];const RING={own:[357,203,28],cup:[410,206,28],cheek:[320,140,30],tissue:[326,166,42],take:[300,196,40]};
+const MOUTH0=[306,128];const RING={rinse:[410,206,28],cheek:[320,140,30],take:[300,196,40]};
+/* 重演破綻出現的那一步：[步驟, 從第幾秒, 到第幾秒]；證據出現後畫紅圈 */
+const RPCLIP={own:[0,2.4,5.8],rinse:[2,1.4,5.4],take:[2,2.8,5.6],cheek:[3,0,3]};
 function playReplay(cv2,rp){
-  const g=cv2.getContext('2d');g.setTransform(2,0,0,2,0,0);const t0=Math.max(0,rp.a0-.8),t1=rp.a0+rp.dur+.9,span=t1-t0+.8;let st0=null;
+  const g=cv2.getContext('2d');g.setTransform(2,0,0,2,0,0);const c=rp.c,an=c.anom,clip=RPCLIP[an]||[0,0,3],p0=clip[1],p1=clip[2],span=p1-p0+.9;let st0=null;
   function frame(ts){
     if(!cv2.isConnected)return;if(st0===null)st0=ts;
-    const tt=Math.min(t1,t0+((ts-st0)/1000)%span),c=rp.c,f=tt/rp.len;
+    const pp=Math.min(p1,p0+((ts-st0)/1000)%span);
     const sv={cx,mc,W,phase,react,level,walkT,curO,day};
     try{
       cx=g;mc=document.createElement('canvas').getContext('2d');curO=c;if(rp.day!=null)day=rp.day;phase='swallow';level=0;walkT=5;
-      W={t:tt,len:rp.len,dur:rp.dur,grace:0,res:false,paused:false,seg:SEG.findIndex(q=>f>=q[1]&&f<q[2]),a0:rp.a0,d0:rp.d0||0,said:{}};
-      react=c.anom==='cheek'&&tt>=rp.a0&&tt<rp.a0+rp.dur?'puff':null;
+      const occ=an==='cheek'||(an==='own'&&pp>=OWN_T[0])||(an==='rinse'&&pp>=RINSE_T)||(an==='take'&&pp>=TAKE_T);
+      W={step:clip[0],p:pp,ready:true,res:false,occ,paused:false,opened:false,fin:false,said:{},sw:[]};
+      react=an==='cheek'?'puff':null;
       drawScene(ts);
-      const on=tt>=rp.a0&&tt<rp.a0+rp.dur+(c.anom==='take'||c.anom==='cheek'||c.anom==='own'?.9:0),r=c.anom==='own'?(tt<rp.a0+rp.dur*.65||rp.day===2?[320,165,32]:[(OWNPOS[rp.day]||OWNPOS[0])[0]+11,(OWNPOS[rp.day]||OWNPOS[0])[1]+15,28]):RING[c.anom];
-      if(on&&r){g.strokeStyle='#C8553D';g.lineWidth=4;g.beginPath();g.arc(r[0],r[1],r[2]+Math.sin(ts/120)*3,0,Math.PI*2);g.stroke();g.lineWidth=2;g.strokeStyle='#FFFDF8';g.beginPath();g.arc(r[0],r[1],r[2]+5+Math.sin(ts/120)*3,0,Math.PI*2);g.stroke()}
-      g.fillStyle='rgba(200,85,61,.92)';g.fillRect(500,12,128,24);g.fillStyle='#FFFDF8';g.font='15px "DotGothic16",monospace';g.textBaseline='top';g.fillText(`▶ 回放 ${tt.toFixed(1)}s`,508,16);
+      const op=OWNPOS[rp.day]||OWNPOS[0],r=an==='own'?(pp<OWN_T[1]?[320,165,32]:[op[0]+11,Math.min(op[1]+12,214),28]):RING[an];
+      if(occ&&r){g.strokeStyle='#C8553D';g.lineWidth=4;g.beginPath();g.arc(r[0],r[1],r[2]+Math.sin(ts/120)*3,0,Math.PI*2);g.stroke();g.lineWidth=2;g.strokeStyle='#FFFDF8';g.beginPath();g.arc(r[0],r[1],r[2]+5+Math.sin(ts/120)*3,0,Math.PI*2);g.stroke()}
+      g.fillStyle='rgba(200,85,61,.92)';g.fillRect(500,12,128,24);g.fillStyle='#FFFDF8';g.font='15px "DotGothic16",monospace';g.textBaseline='top';g.fillText('▶ 漏看回放',508,16);
     }finally{cx=sv.cx;mc=sv.mc;W=sv.W;phase=sv.phase;react=sv.react;level=sv.level;walkT=sv.walkT;curO=sv.curO;day=sv.day}
     requestAnimationFrame(frame);
   }
@@ -1389,9 +1440,9 @@ function slipHtml(s,withDay){const k=slipHtml.n=(slipHtml.n||0)+1;if(s.rp)slipHt
 slipHtml.q=[];
 function startReplays(){slipHtml.q.forEach(([k,rp])=>{const e=$('#rp'+k);if(e)playReplay(e,rp)});slipHtml.q=[]}
 function rowsHtml(st){
-  const W2={caught:'喊停 ✓',missed:'漏看 ✗',clean:'安全服藥 ✓',decoy:'沒被誘餌騙 ✓'};
-  return `<ol class="rev">${st.rows.map((r,i)=>{const pm=r.miss&&r.miss.length,bad=r.ok===false||r.watch==='missed'||r.cp||pm||r.badWhy;
-    return `<li style="--d:${(i*.35).toFixed(2)}s" class="${bad?'x':'o'}"><b>${esc(r.name)}</b>　你：${esc(r.you||'—')}${r.ok===false?`（應為「${esc(r.ans)}」）`:''}${r.watch?`　觀察：${W2[r.watch]}`:''}${pm?`　<span class="pm">流程漏：${esc(r.miss.join('、'))}</span>`:''}${r.badWhy?'　<span class="pm">理由不對</span>':''}${r.fs?`　誤喊停 ${r.fs} 次`:''}${r.cp?'　氣到離開':''}<span class="mk">${bad?'✗':'✓'}</span></li>`}).join('')}</ol>`;
+  const W2={caught:'抓到 ✓',missed:'漏看 ✗',clean:'安全服藥 ✓',decoy:'沒被誘餌騙 ✓',skip:'步驟沒做完 ✗'};
+  return `<ol class="rev">${st.rows.map((r,i)=>{const pmL=(r.miss||[]).concat(r.wmiss||[]),pm=pmL.length,bad=r.ok===false||r.watch==='missed'||r.cp||pm||r.badWhy;
+    return `<li style="--d:${(i*.35).toFixed(2)}s" class="${bad?'x':'o'}"><b>${esc(r.name)}</b>　你：${esc(r.you||'—')}${r.ok===false?`（應為「${esc(r.ans)}」）`:''}${r.watch?`　觀察：${W2[r.watch]}`:''}${pm?`　<span class="pm">流程漏：${esc(pmL.join('、'))}</span>`:''}${r.badWhy?'　<span class="pm">理由不對</span>':''}${r.fs?`　誤喊停 ${r.fs} 次`:''}${r.cp?'　氣到離開':''}<span class="mk">${bad?'✗':'✓'}</span></li>`}).join('')}</ol>`;
 }
 function endDay(){
   phase='intro';const st=dayStats[day],my=slips.filter(s=>s.day===day+1),goal=st.bad===0&&st.cp<=1;
@@ -1447,7 +1498,7 @@ function final(auditOk){
   const rc={};slips.forEach(s=>{if(s.rule)rc[s.rule]=(rc[s.rule]||0)+1});
   const top=Object.keys(rc).sort((a,b)=>rc[b]-rc[a])[0];
   const missed=slips.filter(s=>s.rp).length,fs=dayStats.reduce((n,s)=>n+(s?s.fs.length:0),0);
-  const pmN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.miss&&r.miss.length).length:0),0);
+  const pmN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>(r.miss&&r.miss.length)||(r.wmiss&&r.wmiss.length)).length:0),0);
   const wyN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.badWhy).length:0),0);
   const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜理由錯 ${wyN}｜漏看 ${missed}｜誤喊停 ${fs}｜盤點 ${auditOk?'對':'錯'}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
   const TQ={R1:'照片和本人看起來不太像時，你會怎麼開口確認，才不會讓病人覺得被冒犯？',R2:'證件和系統資料不一致時，誰負責查明？查明前你會怎麼跟病人說？',R3:'處方過期但病人說「醫師明天才在」，你會怎麼安排，讓他今天不至於斷藥？',R4:'系統顯示已服藥，病人卻堅持沒喝過，你會怎麼處理？',R5:'聞到酒味但病人否認喝酒，你會用什麼客觀依據說服他暫緩？',R6:'病人看起來很睏，可能是哪些原因？為什麼要先暫緩、通報醫師？',R7:'連續幾天沒來服藥，為什麼不能直接照原劑量給？',R8:'你漏看的那個動作，在真實窗口還可能長什麼樣子？要站在哪裡、看哪裡才不會漏？'};
@@ -1468,7 +1519,7 @@ function final(auditOk){
 function titleScreen(){
   show(`<h2 class="px">窗口守門人：美沙冬給藥窗口的三個夜晚</h2><canvas class="titlepic" id="tp" width="640" height="200"></canvas>
   <p>雨夜的晚間門診，你是今晚值班的<b>藥師</b>，坐在美沙冬給藥窗口：核對證件與系統處方，觀察病人，蓋下<b>給藥</b>、<b>暫緩</b>或<b>拒絕</b>。病人等太久會生氣、大罵，最後留下客訴。</p>
-  <div class="btns"><button id="go">上班打卡</button><span class="hint" style="align-self:center">第一位病人會帶你做一次。鍵盤：1／2／3 蓋章、空白鍵喊停、R 規則手冊。</span></div><p class="hint">角色、姓名、證件與病歷皆為虛構；規則天數與流程為教學示例。各院的給藥人員（藥師或護理師）與流程不同，實際依各院作業規範。</p>`);
+  <div class="btns"><button id="go">上班打卡</button><span class="hint" style="align-self:center">第一位病人會帶你做一次。鍵盤：數字鍵按下方按鈕、空白鍵喊停、R 規則手冊。</span></div><p class="hint">角色、姓名、證件與病歷皆為虛構；規則天數與流程為教學示例。各院的給藥人員（藥師或護理師）與流程不同，實際依各院作業規範。</p>`);
   const t=$('#tp').getContext('2d');t.fillStyle='#3B2F2A';t.fillRect(0,0,640,200);
   const lamp=t.createRadialGradient(320,0,10,320,0,300);lamp.addColorStop(0,'rgba(242,208,164,.35)');lamp.addColorStop(1,'rgba(242,208,164,0)');t.fillStyle=lamp;t.fillRect(0,0,640,200);
   ['xiaoqing','zhihao','yating','jiaming','meiling','mingzhe','yizhen','daming'].forEach((k,i)=>{t.imageSmoothingEnabled=false;t.drawImage(charCanvas(LOOK[k],['happy','normal','normal','drunk','normal','normal','sleepy','nervous'][i]),i*78,14,96,115)});
@@ -1501,10 +1552,10 @@ document.addEventListener('keydown',e=>{
   if($('#ov').classList.contains('show')){if(e.key==='Escape'&&$('#cl'))hide();return}
   const k=e.key.toLowerCase();
   if(k==='r')$('#bRule').click();
-  else if(k===' '&&phase==='swallow'){e.preventDefault();act('stop')}
+  else if(k===' '&&phase==='swallow'){e.preventDefault();if(W&&!W.fin)act('stop')}
   else if(['1','2','3','4','5','6'].includes(k)){if(pendingNext){skipNow();return}const b=$('#acts').querySelectorAll('button')[+k-1];if(b&&!b.disabled)b.click()}
 });
-if(location.hash==='#debug')window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};if(location.hash==='#debug')window.__wg=()=>({ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?cur().anom:null,decoy:cur()?cur().decoy:null,phase,tut,wt:W?W.t:0,a0:W?W.a0:0,acc:W&&cur()&&phase==='swallow'?aAccept():false});
+if(location.hash==='#debug')window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};if(location.hash==='#debug')window.__wg=()=>({ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?cur().anom:null,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
 setActs('doc');titleScreen();requestAnimationFrame(loop);
 
 })();
