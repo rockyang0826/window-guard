@@ -49,6 +49,21 @@ def watch(pg, lazy=False):
             else: pg.click('#acts button.main[data-a="ok"]'); pg.wait_for_timeout(200); return
         pg.wait_for_timeout(150)
 
+def dose(pg, tap=None):
+    """給藥機：調到正確劑量（處方；病人要求減量就照減、要求加量不加）再確認，並檢查系統今日紀錄寫上實際給藥量。"""
+    tap = tap or pg.click
+    st = pg.evaluate('window.__wg()')
+    if st['phase'] != 'dose': return
+    for _ in range(40):
+        st = pg.evaluate('window.__wg()')
+        if st['dose'] == st['doseT']: break
+        tap('#acts button[data-a="d:%s"]' % ('+' if st['dose'] < st['doseT'] else '-')); pg.wait_for_timeout(40)
+    n = st['dose']
+    tap('#acts button[data-a="dok"]'); pg.wait_for_timeout(200)
+    rec = pg.evaluate("(document.querySelector('.doc.sys .row[data-k=today]')||{}).textContent||''")
+    if f'已服 {n} mg' not in rec: fail.append(f'確認 {n} mg 後，系統今日紀錄沒有寫上實際給藥量：{rec}')
+    return st
+
 def desktop(p):
     for W, H in [(1366, 768), (1920, 1080)]:
         b = p.chromium.launch(); pg = b.new_page(viewport={'width': W, 'height': H}); errs = []
@@ -60,7 +75,9 @@ def desktop(p):
         if h > H: fail.append(f'電腦 {W}×{H} 頁面高度 {h} 超出一個畫面')
         if W == 1366:  # 只在一種尺寸跑完三晚
             pg.click('#acts .give'); pg.wait_for_timeout(400)
-            seen_shock = False
+            if pg.evaluate('window.__wg().phase') != 'dose': fail.append('蓋「給藥」後沒有出現給藥機')
+            pg.screenshot(path=str(SHOTS / 'desk_dose.png')); dose(pg)
+            seen_shock = False; seen_req = set()
             for d in range(3):
                 while not pg.is_visible('#ov.show'):
                     st = pg.evaluate('window.__wg()')
@@ -79,10 +96,14 @@ def desktop(p):
                             if not say or len(say) != 3: fail.append(f'暫緩／拒絕後沒有出現三種說法：{say}')
                             else: pg.click(f'#acts button[data-a="s:{say.index("ok")}"]'); pg.wait_for_timeout(250)
                         st = pg.evaluate('window.__wg()')
+                        if st['phase'] == 'dose':
+                            if st['doseT'] != st['rx']: seen_req.add(st['name'])
+                            dose(pg); st = pg.evaluate('window.__wg()')
                         if st['phase'] == 'swallow': watch(pg)
                         try: pg.click('.booth .bubble', timeout=1500)
                         except Exception: pass
                         pg.wait_for_timeout(250)
+                    elif st['phase'] == 'dose': dose(pg)
                     elif st['phase'] == 'swallow': watch(pg)
                     else: pg.wait_for_timeout(200)
                 pg.wait_for_timeout(3000)
@@ -90,6 +111,7 @@ def desktop(p):
                 pg.screenshot(path=str(SHOTS / f'night{d+1}.png'))
                 pg.click('#go'); pg.wait_for_timeout(700)
             if not seen_shock: fail.append('第 2 晚沒有出現固定的震撼病例')
+            print('要求改劑量的病人：', '、'.join(seen_req) or '（只遇到要求加量的，正確劑量＝處方）')
             pg.click('.choice[data-o="c"]'); pg.wait_for_timeout(1500)
             pg.screenshot(path=str(SHOTS / 'final.png'), full_page=True)
             code = pg.inner_text('#code'); print('成績碼：', code)
@@ -98,6 +120,7 @@ def desktop(p):
             if '流程漏核 0' not in code: fail.append(f'照流程核對仍被記流程漏核：{code}')
             if '說明不當 0' not in code: fail.append(f'選了說明原因的說法仍被記說明不當：{code}')
             if '漏看 0' not in code: fail.append(f'照步驟觀察吞服仍有漏看：{code}')
+            if '劑量錯 0' not in code: fail.append(f'照規則設定劑量仍被記劑量錯：{code}')
             if '誤喊停 0' not in code: fail.append(f'只在破綻出現後喊停仍被記誤喊停：{code}')
         if errs: fail.append(f'電腦 {W}×{H} 錯誤：{errs}')
         print(f'電腦 {W}×{H}：頁高 {h}，錯誤 {len(errs)}')
@@ -117,9 +140,15 @@ def mobile(p):
         # 教學走完才會出現在可以蓋章的步驟
         tut = pg.evaluate('window.__wg().tut')
         if tut != 4: fail.append(f'手機 {tag} 教學沒有走到蓋章那一步（停在第 {tut + 1} 步）')
-        pg.tap('#acts .give'); pg.wait_for_timeout(1500)
-        pg.screenshot(path=str(SHOTS / f'phone_{tag}.png'))
+        pg.tap('#acts .give'); pg.wait_for_timeout(600)
+        # 給藥機面板也要一個畫面放得下
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}_dose.png'))
         h = pg.evaluate('document.documentElement.scrollHeight'); vh = pg.evaluate('innerHeight')
+        if pg.evaluate('window.__wg().phase') != 'dose': fail.append(f'手機 {tag} 蓋「給藥」後沒有出現給藥機')
+        if h > vh: fail.append(f'手機 {tag} 給藥機面板頁面高度 {h} 超出畫面 {vh}')
+        dose(pg, pg.tap); pg.wait_for_timeout(1300)
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}.png'))
+        h = pg.evaluate('document.documentElement.scrollHeight')
         if h > vh: fail.append(f'手機 {tag} 頁面高度 {h} 超出畫面 {vh}')
         # 選說法（三句話）也要一個畫面放得下：跳到第 2 晚的陳志豪，暫緩 → 過度鎮靜 → 三種說法
         pg.evaluate('__start(1)'); pg.wait_for_timeout(300)
