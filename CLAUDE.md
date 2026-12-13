@@ -12,6 +12,8 @@
   先開 ComfyUI（指令在腳本開頭），`python tools/make_portraits.py` 只補還沒有圖的角色，`--embed` 寫回 `index.html`，`--sheet` 出總覽圖。
   新角色要先加在 `LOOK`；表情不另外生成，由遊戲的 `moodOver` 疊加。冒用者（`fake`）和本人（`yating`）必須一眼分得出來。
 - `tools/portraits/`：生成好的立繪（每位一張 WebP），重新嵌入不必再跑模型，要保留。
+- `tools/make_body.py`、`tools/make_arms.py`：觀察吞服的「身體＋手臂分層」。`make_body.py` 把肖像兩側的手臂抹掉（新角色也要跑），`make_arms.py` 生成共用手臂姿勢；都用 `--embed` 寫回。
+  結果在 `tools/bodies/`、`tools/arms/`，要保留。`tools/make_hands.py` 是兩者共用的工具函式。檢查用 `tools/watch_frames.py --overview`、`tools/watch_compare.py`。
 - `tools/voice/`：TTS 抓下來的人聲原始檔（檔名帶語音與語氣參數），重跑不必連網，要保留。
 - `.nojekyll`：讓 GitHub Pages 直接提供檔案，不要刪。
 - 線上版：https://rockyang0826.github.io/window-guard/ （推送到 main 後約 1–2 分鐘生效）
