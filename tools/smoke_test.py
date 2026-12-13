@@ -73,8 +73,11 @@ def desktop(p):
                         if d > 0 and (v[0] > 0 or v[1] == 0): fail.append(f'第 {d+1} 晚核對不該顯示對錯：{v}')
                         if v[2]: fail.append('生日欄位還可以點')
                         pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(150)
-                        if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則
+                        if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則，再選怎麼跟病人說
                             pg.click(f'#acts button[data-a="r:{st["rule"]}"]'); pg.wait_for_timeout(250)
+                            say = pg.evaluate('window.__wg().say')
+                            if not say or len(say) != 3: fail.append(f'暫緩／拒絕後沒有出現三種說法：{say}')
+                            else: pg.click(f'#acts button[data-a="s:{say.index("ok")}"]'); pg.wait_for_timeout(250)
                         st = pg.evaluate('window.__wg()')
                         if st['phase'] == 'swallow': watch(pg)
                         try: pg.click('.booth .bubble', timeout=1500)
@@ -93,6 +96,7 @@ def desktop(p):
             # 照流程做完的玩家不應該有任何流程漏核
             if '理由錯 0' not in code: fail.append(f'選對理由仍被記理由錯：{code}')
             if '流程漏核 0' not in code: fail.append(f'照流程核對仍被記流程漏核：{code}')
+            if '說明不當 0' not in code: fail.append(f'選了說明原因的說法仍被記說明不當：{code}')
             if '漏看 0' not in code: fail.append(f'照步驟觀察吞服仍有漏看：{code}')
             if '誤喊停 0' not in code: fail.append(f'只在破綻出現後喊停仍被記誤喊停：{code}')
         if errs: fail.append(f'電腦 {W}×{H} 錯誤：{errs}')
@@ -117,6 +121,15 @@ def mobile(p):
         pg.screenshot(path=str(SHOTS / f'phone_{tag}.png'))
         h = pg.evaluate('document.documentElement.scrollHeight'); vh = pg.evaluate('innerHeight')
         if h > vh: fail.append(f'手機 {tag} 頁面高度 {h} 超出畫面 {vh}')
+        # 選說法（三句話）也要一個畫面放得下：跳到第 2 晚的陳志豪，暫緩 → 過度鎮靜 → 三種說法
+        pg.evaluate('__start(1)'); pg.wait_for_timeout(300)
+        if pg.is_visible('#ov.show'): pg.tap('#cl'); pg.wait_for_timeout(200)
+        pg.evaluate("__only('陳志豪')"); pg.wait_for_timeout(300)
+        pg.tap('#acts button[data-a="hold"]'); pg.wait_for_timeout(150); pg.tap('#acts button[data-a="r:R6"]'); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}_say.png'))
+        h2 = pg.evaluate('document.documentElement.scrollHeight')
+        if pg.locator('#acts button[data-a^="s:"]').count() != 3: fail.append(f'手機 {tag} 沒有出現三種說法')
+        if h2 > vh: fail.append(f'手機 {tag} 選說法時頁面高度 {h2} 超出畫面 {vh}')
         if errs: fail.append(f'手機 {tag} 錯誤：{errs}')
         print(f'手機 {tag}：頁高 {h} / 畫面 {vh}，錯誤 {len(errs)}')
         b.close()
