@@ -164,7 +164,7 @@ canvas.rp{display:block;width:100%;max-width:520px;margin-top:6px;border:3px sol
 /* 觀察吞服：上面一顆主要按鈕（藥師的下一個指令），下面是放行／張口和喊停 */
 #acts.sw{grid-template-columns:repeat(2,minmax(0,1fr))}#acts.sw button{justify-content:center;gap:4px;padding:4px 6px;white-space:nowrap}
 #acts.sw .main{grid-column:1/-1;font-size:20px;min-height:56px;letter-spacing:.06em}
-#acts.sw .ghost{background:var(--paper);color:var(--ink);font-size:14px}#acts .stop{background:#C8553D!important;color:#FFFDF8!important;}#acts.sw .stop{font-size:16px;letter-spacing:.06em}
+#acts.sw .ghost{background:var(--paper);color:var(--ink);font-size:14px}#acts.sw.swf{grid-template-columns:repeat(2,minmax(0,1fr))!important}#acts.sw.swf button{min-height:42px;font-size:15px;padding:4px 6px;letter-spacing:0}#acts .stop{background:#C8553D!important;color:#FFFDF8!important;}#acts.sw .stop{font-size:16px;letter-spacing:.06em}
 #acts.dose{grid-template-columns:repeat(2,minmax(0,1fr))}#acts .disp{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:var(--ink);color:var(--paper);border:3px solid var(--line);padding:4px 12px;font-family:'DotGothic16',monospace;font-size:14px}#acts .disp .dv b{font-size:34px;letter-spacing:.04em;margin-right:2px}
 #acts.dose .main{grid-column:1/-1;order:2;justify-content:center;gap:6px;font-size:20px;min-height:56px;letter-spacing:.06em}#acts.dose .ghost{order:1;background:var(--paper);color:var(--ink);justify-content:center;gap:6px;font-size:18px}
 #acts.why{grid-template-columns:repeat(2,minmax(0,1fr))}#acts.why button{justify-content:center;min-height:44px;font-size:14px}
@@ -212,7 +212,7 @@ body.swmode .tools .pair{display:none}
 body.swmode #docs,body.swmode #tabs{display:none}
 #acts.say{grid-template-columns:1fr!important}#acts .ask{font-size:13px}#acts.say button{font-size:13px;line-height:1.4;padding:4px 8px;min-height:0;justify-content:flex-start}#acts.say kbd{display:none}
 #acts.dose{grid-template-columns:1fr 1fr!important}#acts .disp{padding:1px 10px;font-size:13px}#acts .disp .dv b{font-size:26px}#acts.dose .main{min-height:48px;font-size:18px}#acts.dose .ghost{min-height:40px;font-size:15px}#acts.dose kbd{display:none}
-#acts.sw,#acts.why{grid-template-columns:1fr 1fr!important}#acts.sw .main{min-height:50px;font-size:18px}#acts.sw button{min-height:42px;font-size:14px}#acts.sw kbd,#acts.why kbd{display:none}#acts.why button{min-height:38px;font-size:13px}
+#acts.sw,#acts.why{grid-template-columns:1fr 1fr!important}#acts.sw .main{min-height:50px;font-size:18px}#acts.sw button{min-height:42px;font-size:14px}#acts.sw kbd,#acts.why kbd{display:none}#acts.sw.swf{grid-template-columns:repeat(3,minmax(0,1fr))!important}#acts.sw.swf button{min-height:42px;font-size:13px;padding:4px 3px}#acts.why button{min-height:38px;font-size:13px}
 .toast{position:absolute;left:8px;right:8px;top:48px;z-index:6;font-size:14px;pointer-events:none;opacity:.94}
 body.dmode .toast{top:calc(100% + 6px)}   /* 給藥機面板：提示移到面板下方，不要蓋住 −5／＋5 */
 #hClock,.foot{display:none}
@@ -719,7 +719,7 @@ const DAYS=[
   V(P0({name:'黃建國',lk:'jianguo',birth:'73/09/30',no:'MMT-0140',valid:'116/02/01',last:D(12,1),today:'17:12 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天好冷喔。',ask:'剛剛？我……我剛剛才到啦。',fa:'有啊有啊，今天……還沒喝啦。',why:'系統顯示今天 17:12 已服藥，不得重複給藥。'}),
   P0({name:'魏士傑',lk:'shijie',birth:'80/03/03',no:'MMT-0196',valid:'116/02/10',last:D(12,1),today:'18:05 已服藥',ans:'deny',clue:'today',rule:'R4',lines:'晚安，今天下班比較早。',ask:'今天？還沒喝啊，我剛下班。',fa:'都有來。今天……喔，下午好像有先來一趟？我忘了。',why:'系統顯示今天 18:05 已服藥，不得重複給藥。',epi:['魏士傑沒拿到第二杯。個管師和他聊過後，才知道他最近睡不好，轉介了睡眠門診。','魏士傑那天喝了兩杯，隔天整天昏昏沉沉，差點出工安意外。']})),
   V(P0({name:'吳美玲',lk:'meiling',sysName:'吳美芳',sysNoX:'MMT-0418',birth:'82/06/11',no:'MMT-0391',valid:'115/12/25',last:D(11,30),ans:'deny',clue:'name',rule:'R2',lines:'晚安～今天人好多喔。',ask:'病歷號……啊，我剛剛念的好像是我姊姊的？',fa:'都有來啊，跟我姊一起來的。',why:'依她報的病歷號查到的是姊姊吳美芳的資料，與證件姓名不一致，先不給藥，請個管師確認她本人的病歷號。'}),
-  P0({name:'賴佩珊',lk:'peishan',sysId:'A2••••431',birth:'83/07/21',no:'MMT-0413',valid:'115/12/27',last:D(11,30),ans:'deny',clue:'idno',rule:'R2',lines:'晚安～今天人好多喔。',ask:'證號？就證件上那個啊。上個月才去改過資料。',fa:'都有按時來，沒喝酒。',why:'證件證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明。',epi:['個管師查出系統登錄時打錯了證號，當天就更正。','證號對不上還是放行，後來才發現賴佩珊的服藥紀錄記到了別人名下。']}))
+  P0({name:'賴佩珊',lk:'peishan',idv:[6,7],birth:'83/07/21',no:'MMT-0413',valid:'115/12/27',last:D(11,30),ans:'deny',clue:'idno',rule:'R2',lines:'晚安～今天人好多喔。',ask:'證號？就證件上那個啊。上個月才去改過資料。',fa:'都有按時來，沒喝酒。',why:'證件證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明。',epi:['個管師查出系統登錄時打錯了證號，當天就更正。','證號對不上還是放行，後來才發現賴佩珊的服藥紀錄記到了別人名下。']}))
  ]},
  {date:D(12,2),cases:[
   P0({name:'林小晴',lk:'xiaoqing',birth:'85/04/02',no:'MMT-0215',valid:'115/12/31',last:D(12,1),dose:45,ans:'give',lines:'又見面了！外面雨好大。',ask:'昨天有來，晚上睡得很好。',fa:'都有來喔。今天加班有點累，沒喝酒啦。',why:'一切正常，可以給藥。'}),
@@ -736,8 +736,8 @@ const DAYS=[
   /* 固定病例（不在隨機病例池，每個學生都會遇到）：看起來只是有點累、說話慢一點，追問才說出併用安眠藥。
      沒問就給藥 → 下班稽核插入「隔天早上」（shockHtml） */
   P0({name:'陳志豪',lk:'zhihao',birth:'78/11/23',no:'MMT-0102',valid:'116/01/15',last:D(12,1),dose:60,ans:'hold',clue:'ask',rule:'R6',slow:1,shock:1,lines:'晚安……今天，嗯……有點累。昨晚沒睡好。',ask:'……昨天，有來喝。今天……就是有點累。',fa:'（想了一下才回答）……都有按時來，酒沒喝……啊，最近睡不著，吃了兩顆朋友給的安眠藥。出門前吃的。',why:'他開場就說「昨晚沒睡好」、說話比平常慢；追問才說出門前吃了兩顆朋友給的安眠藥。美沙冬併用安眠藥會加重呼吸抑制，應暫緩給藥，立即請護理師評估並通報醫師。',epi:['醫師評估後，和陳志豪談了安眠藥的事，轉介睡眠門診。他說，還好那天窗口多問了一句。','陳志豪那晚回家後叫不醒，被家人送急診。美沙冬加上安眠藥，差一點就救不回來。']}),
-  V(P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',sysId:'A2••••726',no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'idno',rule:'R2',lines:'你好，跟平常一樣。',ask:'證件就是我的啊，有什麼問題嗎？',fa:'都有來，沒吃別的藥。',why:'健保卡證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明資料。'}),
-  P0({name:'杜欣怡',lk:'xinyi',birth:'85/11/03',sysId:'A2••••381',no:'MMT-0318',valid:'116/01/03',last:D(12,1),dose:50,ans:'deny',clue:'idno',rule:'R2',lines:'晚安，今天比較冷。',ask:'證號？我也不知道系統是怎麼登記的耶。',fa:'都有按時來喔。',why:'健保卡證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明資料。',epi:['個管師查出系統把杜欣怡的證號末兩碼打反了，當天就更正。','證號對不上還是放行，後來才發現系統資料有誤，稽核花了很多時間追。']}))
+  V(P0({name:'楊惠如',lk:'huiru',birth:'81/05/20',idv:[4],no:'MMT-0276',valid:'115/12/30',last:D(12,1),dose:55,ans:'deny',clue:'idno',rule:'R2',lines:'你好，跟平常一樣。',ask:'證件就是我的啊，有什麼問題嗎？',fa:'都有來，沒吃別的藥。',why:'健保卡證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明資料。'}),
+  P0({name:'杜欣怡',lk:'xinyi',birth:'85/11/03',idv:[4,5],no:'MMT-0318',valid:'116/01/03',last:D(12,1),dose:50,ans:'deny',clue:'idno',rule:'R2',lines:'晚安，今天比較冷。',ask:'證號？我也不知道系統是怎麼登記的耶。',fa:'都有按時來喔。',why:'健保卡證號與系統登錄的不一致，無法確認是同一人，先不給藥，請個管師查明資料。',epi:['個管師查出系統把杜欣怡的證號末兩碼打反了，當天就更正。','證號對不上還是放行，後來才發現系統資料有誤，稽核花了很多時間追。']}))
  ]},
  {date:D(12,3),cases:[
   V(P0({name:'陳秀蘭',lk:'xiulan',birth:'54/03/03',sysName:'李承恩',no:'MMT-0233',valid:'116/01/31',last:D(12,2),ans:'deny',clue:'name',rule:'R9',lines:'我是承恩的媽媽，他今天加班走不開，我幫他拿回去喔。',ask:'他很乖的，你就讓我帶回去嘛。',fa:'承恩都有乖乖來，今天是真的走不開啦。',why:'美沙冬須本人當面服用，家屬代領一律拒絕；可請個案本人前來或聯絡個管師。'}),
@@ -806,7 +806,7 @@ function buildDay(d){
   const list=clone(DAYS[d].cases.map(x=>Array.isArray(x)?pick1(x):x));
   for(const c of list){
     c.hasty=HASTY.includes(c.name);
-    if(c.sysId&&Math.random()<.5){c.cardId=c.sysId;c.sysId=null}   /* 不一致的證號有時在證件、有時在系統 */
+    if(c.idv&&Math.random()<.5)c.idOnCard=1;   /* 不一致的證號有時在證件、有時在系統 */
     if(c.clue==='valid')c.valid=pick1(['115/11/28','115/11/29','115/11/30']);
     if(c.clue==='last'&&c.ans==='hold'){const dd=DAYS[d].date.n;c.last=D(11,30+dd-pick1([3,4,5])-1)}
     if(c.name==='許雅雯')c.last=pick1([D(11,29),D(11,30)]);
@@ -1088,10 +1088,23 @@ function watchBar(){
   cx.fillStyle='rgba(45,42,38,.85)';cx.fillRect(150,244,cx.measureText(t).width+16,24);cx.fillStyle='#FFFDF8';cx.fillText(t,158,248);
 }
 /* ---------- 文件 ---------- */
+/* 證號：完整顯示的虛構號碼，不遮罩。格式仿身分證（縣市字母＋性別碼 1 男 2 女＋7 碼＋檢查碼），
+   但檢查碼故意算不過，不會是任何真人的號碼。同一個姓名＝同一個人，每晚都一樣；性別照證件主人（c.photo||c.lk）。
+   證號不一致的病例用 idv 改號碼：[i,j]＝第 i、j 碼對調，[i]＝第 i 碼換掉（0 起算，第 0 碼是字母）。 */
+const MALE='zhihao daming jianguo jiaming mingzhe junhong zonghan zhiwei boyu wenbin shijie junjie yongfu shuhao zhiyuan guanting jiahao'.split(' ');
+const IDL='ABDEFHJKMNPQTU',IDC={A:10,B:11,D:13,E:14,F:15,H:17,J:18,K:19,M:21,N:22,P:23,Q:24,T:27,U:28};
+function idSum(s){const c=IDC[s[0]];let t=Math.floor(c/10)+c%10*9;[8,7,6,5,4,3,2,1,1].forEach((w,i)=>{t+=(+s[1+i])*w});return t}
+function idOf(c){
+  let h=7;for(const ch of c.name)h=(h*131+ch.charCodeAt(0))%1000003;
+  const L=IDL[h%IDL.length];let d=MALE.indexOf(c.photo||c.lk)>=0?'1':'2';
+  for(let i=0;i<7;i++){h=(h*31+17)%1000003;d+=h%10}
+  const v=(10-idSum(L+d+'0')%10)%10;return L+d+(v+1+h%9)%10;   /* 檢查碼刻意錯開，真的號碼一定算得過 */
+}
+function idVar(s,p){const a=s.split('');if(p.length===2){const t=a[p[0]];a[p[0]]=a[p[1]];a[p[1]]=t}else a[p[0]]=String((+a[p[0]]+5)%10);return a.join('')}
 function row(k,label,v,cls=''){return `<div class="row f" data-k="${k}" data-v="${esc(v)}"><span class="k">${label}</span><span class="v ${cls}">${esc(v)}</span></div>`}
 function renderDocs(){
   const c=cur(),dd=DAYS[day].date;
-  const sysName=c.sysName||c.name,sysNo=c.sysNoX||c.no,id0='A2••••'+c.no.slice(-3),idno=c.cardId||id0,sysId=c.sysId||id0;
+  const sysName=c.sysName||c.name,sysNo=c.sysNoX||c.no,id0=idOf(c),idX=c.idv?idVar(id0,c.idv):id0,idno=c.idOnCard?idX:id0,sysId=c.idOnCard?id0:idX;
   $('#docs').innerHTML=`
   <div class="doc idc" data-i="0"><h3>健保卡<span>遊戲用・虛構</span></h3>
     <div class="idtop"><canvas class="photo f" data-k="photo" width="80" height="96" id="ph" title="照片"></canvas>
@@ -1222,18 +1235,25 @@ function setActs(mode){
   else if(mode==='sw'){
     /* 觀察吞服：一次一顆主要按鈕（下一個指令）；放行隨時可以按（跳過步驟會開流程稽核單）；喊停給病人自己突然做的事 */
     const s=W.step,rd=W.ready,dis=rd?'':' disabled',last=s>=3;
+    if(quiet()){
+      /* 第 2、3 晚：三個指令和放行一起列出、一樣大，不提示下一步。只能往後做，跳過的就是漏做（下班稽核才揭曉） */
+      A.innerHTML=[1,2,3].map(k=>`<button class="ghost" data-a="g:${k}"${rd&&k>s?'':' disabled'}>${STEP[k]}<kbd>${k}</kbd></button>`).join('')
+        +`<button class="ghost" data-a="ok"${dis}>${STEP[4]}<kbd>4</kbd></button>`
+        +`<button class="ghost" data-a="open"${rd&&last&&!W.opened?'':' disabled'}>請他張口給我看<kbd>5</kbd></button>`
+        +`<button class="deny stop" data-a="stop">✋ 喊停<kbd>空白</kbd></button>`}
+    else{
     const main=last?`<button class="give main" data-a="ok"${dis}>${STEP[4]}<kbd>1</kbd></button>`
       :`<button class="give main" data-a="next"${dis}>${s===0&&!rd?'看他喝完……':STEP[s+1]}<kbd>1</kbd></button>`;
     const sec=last?`<button class="ghost" data-a="open"${rd&&!W.opened?'':' disabled'}>請他張口給我看<kbd>2</kbd></button>`
       :`<button class="ghost" data-a="ok"${s>0||rd?'':' disabled'}>${STEP[4]}<kbd>2</kbd></button>`;
-    A.innerHTML=main+sec+`<button class="deny stop" data-a="stop">✋ 喊停<kbd>空白</kbd></button>`}
+    A.innerHTML=main+sec+`<button class="deny stop" data-a="stop">✋ 喊停<kbd>空白</kbd></button>`}}
   else if(mode==='dose'){const c=cur(),v=DZ?DZ.v:c.dose;
     A.innerHTML=`<div class="disp"><span class="dl">給藥機</span><span class="dv"><b>${v}</b> mg</span><span class="dp">處方 ${c.dose} mg</span></div>`
       +`<button class="give main" data-a="dok">確認 ${v} mg<kbd>1</kbd></button><button class="ghost" data-a="d:-"${v<=DMIN?' disabled':''}>−5 mg<kbd>2</kbd></button><button class="ghost" data-a="d:+"${v>=DMAX?' disabled':''}>＋5 mg<kbd>3</kbd></button>`}
   else if(mode==='say'){const S=SAY[sayO.why];A.innerHTML='<p class="ask">怎麼跟病人說？</p>'+sayO.order.map((k,i)=>`<button class="ghost" data-a="s:${i}">「${S[k]}」<kbd>${i+1}</kbd></button>`).join('')}
   else if(mode==='rsn'){const rs=reasons(pend);A.innerHTML=rs.map((r,i)=>`<button class="${pend}" data-a="r:${r.id}">${r.t}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="back">先不要，回去再看看<kbd>${rs.length+1}</kbd></button>`}
   else A.innerHTML=STOPR.map((r,i)=>`<button class="${r[2]}" data-a="w:${r[0]}">${r[1]}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="none">看錯了，繼續<kbd>${STOPR.length+1}</kbd></button>`;
-  A.className='acts'+(mode==='doc'?'':' '+(mode==='rsn'?'why':mode));document.body.classList.toggle('swmode',mode!=='doc');document.body.classList.toggle('dmode',mode==='dose');
+  A.className='acts'+(mode==='doc'?'':' '+(mode==='rsn'?'why':mode))+(mode==='sw'&&quiet()?' swf':'');document.body.classList.toggle('swmode',mode!=='doc');document.body.classList.toggle('dmode',mode==='dose');
   A.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.a));
 }
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
@@ -1466,6 +1486,7 @@ function watchAct(a,c,st){
   if(W.paused){if(a==='none'){W.paused=false;setActs('sw')}else if(a.indexOf('w:')===0)stopWhy(a.slice(2),c,st);return}
   if(!W.ready)return;
   if(a==='next'&&W.step<3)watchGo(W.step+1);
+  else if(a.indexOf('g:')===0){const k=+a.slice(2);if(k>W.step&&k<=3)watchGo(k)}   /* 第 2、3 晚：直接下第 k 步，中間沒做的算漏做 */
   else if(a==='open'&&W.step>=3&&!W.opened){W.opened=true;
     if(c.anom==='cheek'&&!W.res){meSay(pickD(DLG.cmd.open));catchIt('cheek',c,st)}
     else{qa(pickD(DLG.cmd.open),c.name,pickD(DLG.open,'open'),c.hasty);logp(`你請 ${c.name} 張口：嘴裡沒有藥。（耐心 -10%）`,'t');setActs('sw');annoy(.1)}}
@@ -1529,7 +1550,7 @@ function startDay(d){
   snap={score,cp,slips:slips.length};
   dayStats[day]={ok:0,bad:0,cp:0,proc:0,safe:0,swallow:0,blocked:[],rows:[],fs:[]};
   renderNotes();hide();loadCase();
-  if(d>0){if(compact())notesPanel();else toast(`第 ${d+1} 晚：新增 ${RULES.filter(r=>r.day===d+1).length} 條規則，看右側便條。${d===1?'從今晚起核對只並排列出兩邊，不判斷對錯；結果下班才揭曉。':''}`)}
+  if(d>0){if(compact())notesPanel();else toast(`第 ${d+1} 晚：新增 ${RULES.filter(r=>r.day===d+1).length} 條規則，看右側便條。${d===1?'從今晚起核對只並排列出兩邊，不判斷對錯；觀察吞服的指令也要自己下。結果下班才揭曉。':''}`)}
 }
 function replayDay(d){score=snap.score;cp=snap.cp;slips=slips.slice(0,snap.slips);startDay(d)}
 function meaningHtml(st,head){
@@ -1681,7 +1702,7 @@ function titleScreen(){
 /* ---------- 綁定 ---------- */
 $('#bRule').onclick=()=>{show(`<h2 class="px">規則手冊</h2>${rulesHtml(day+1)}<p class="hint">天數與流程為教學示例，實際依各院作業規範。翻手冊時病人的耐心會暫停。</p><div class="btns"><button id="cl">關閉</button></div>`);$('#cl').onclick=hide};
 $('#bLog').onclick=()=>{show(`<h2 class="px">比對紀錄與對話</h2><div class="log" style="max-height:none">${$('#log').innerHTML}</div><p class="hint">看紀錄時病人的耐心會暫停。</p><div class="btns"><button id="cl">關閉</button></div>`);$('#cl').onclick=hide};
-function notesPanel(){const nr=RULES.filter(r=>r.day===day+1);show(`<h2 class="px">第 ${day+1} 晚的規則便條</h2><ol>${nr.map(r=>`<li><b>${r.t}</b>：${esc(r.x)}</li>`).join('')}</ol>${day===1?'<p class="meaning"><b>從今晚起是正式值班</b>：點欄位只會把兩邊的資料並排亮出來，一致不一致要自己判斷；蓋章和喊停後也不再提示對錯，分數先藏起來，下班稽核時一次揭曉。</p>':''}<p class="hint">隨時可以按「手冊」再看。看便條時耐心暫停。</p><div class="btns"><button id="cl">開始</button></div>`);$('#cl').onclick=hide}
+function notesPanel(){const nr=RULES.filter(r=>r.day===day+1);show(`<h2 class="px">第 ${day+1} 晚的規則便條</h2><ol>${nr.map(r=>`<li><b>${r.t}</b>：${esc(r.x)}</li>`).join('')}</ol>${day===1?'<p class="meaning"><b>從今晚起是正式值班</b>：點欄位只會把兩邊的資料並排亮出來，一致不一致要自己判斷；蓋章和喊停後也不再提示對錯，分數先藏起來，下班稽核時一次揭曉。觀察吞服也不再一步一步帶：指令會一起列出，要自己決定下一步，跳過的步驟不能回頭。</p>':''}<p class="hint">隨時可以按「手冊」再看。看便條時耐心暫停。</p><div class="btns"><button id="cl">開始</button></div>`);$('#cl').onclick=hide}
 /* 點窗口裡的病人：第一次請他說姓名，第二次追問近況（喝酒、吃藥、有沒有按時來），之後就不再問 */
 const FA={give:'都有按時來，沒喝酒，也沒吃別的藥。',hold:'嗯……還好吧。',deny:'有啊，都正常啦。'};
 const FQ='最近有按時來喝嗎？今天有沒有喝酒，或吃其他的藥？';

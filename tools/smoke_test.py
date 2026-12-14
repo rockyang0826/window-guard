@@ -5,7 +5,7 @@
 #       python tools/smoke_test.py mobile     （只跑手機版）
 #       python tools/smoke_test.py lazy       （偷懶玩家：不核對、亂選，確認稽核單和「隔天早上」會出現）
 # 截圖存到 tools/shots/；有 JavaScript 錯誤時會列出並以非零代碼結束。
-import sys, pathlib, random
+import sys, pathlib, random, re
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -45,9 +45,11 @@ def watch(pg, lazy=False):
             pg.click('#acts button[data-a="stop"]'); pg.wait_for_timeout(80)
             pg.click(f'#acts button[data-a="w:{st["anom"]}"]'); pg.wait_for_timeout(200); continue
         if st['ready'] and not st['paused']:
-            if st['step'] < 3: pg.click('#acts button[data-a="next"]')
+            # 第 1 晚是「下一步」主按鈕；第 2、3 晚三個指令一起列出（g:1～g:3），照順序按
+            nx = '#acts button[data-a="next"]'
+            if st['step'] < 3: pg.click(nx if pg.locator(nx).count() else f'#acts button[data-a="g:{st["step"] + 1}"]')
             elif st['anom'] == 'cheek' and not st['res']: pg.click('#acts button[data-a="open"]')
-            else: pg.click('#acts button.main[data-a="ok"]'); pg.wait_for_timeout(200); return
+            else: pg.click('#acts button[data-a="ok"]'); pg.wait_for_timeout(200); return
         pg.wait_for_timeout(150)
 
 def dose(pg, tap=None):
@@ -90,6 +92,9 @@ def desktop(p):
                         if d == 0 and v[0] == 0: fail.append('第 1 晚核對沒有顯示對錯')
                         if d > 0 and (v[0] > 0 or v[1] == 0): fail.append(f'第 {d+1} 晚核對不該顯示對錯：{v}')
                         if v[2]: fail.append('生日欄位還可以點')
+                        # 證號完整顯示（虛構號碼，不遮罩）
+                        ids = pg.evaluate("[...document.querySelectorAll('#docs .row[data-k=idno]')].map(e=>e.dataset.v)")
+                        if any(not re.fullmatch(r'[A-Z][12]\d{8}', x) for x in ids): fail.append(f'證號不是完整的號碼：{ids}')
                         pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(150)
                         if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則，再選怎麼跟病人說
                             pg.click(f'#acts button[data-a="r:{st["rule"]}"]'); pg.wait_for_timeout(250)
@@ -100,7 +105,10 @@ def desktop(p):
                         if st['phase'] == 'dose':
                             if st['doseT'] != st['rx']: seen_req.add(st['name'])
                             dose(pg); st = pg.evaluate('window.__wg()')
-                        if st['phase'] == 'swallow': watch(pg)
+                        if st['phase'] == 'swallow':
+                            n_g = pg.locator('#acts button[data-a^="g:"]').count()
+                            if (d == 0 and n_g) or (d > 0 and n_g != 3): fail.append(f'第 {d+1} 晚觀察吞服的指令按鈕數不對：{n_g}')
+                            watch(pg)
                         try: pg.click('.booth .bubble', timeout=1500)
                         except Exception: pass
                         pg.wait_for_timeout(250)
@@ -160,6 +168,15 @@ def mobile(p):
         h2 = pg.evaluate('document.documentElement.scrollHeight')
         if pg.locator('#acts button[data-a^="s:"]').count() != 3: fail.append(f'手機 {tag} 沒有出現三種說法')
         if h2 > vh: fail.append(f'手機 {tag} 選說法時頁面高度 {h2} 超出畫面 {vh}')
+        # 第 2 晚觀察吞服：三個指令＋放行＋張口＋喊停一起列出，也要一個畫面放得下
+        pg.evaluate('__start(1)'); pg.wait_for_timeout(300)
+        if pg.is_visible('#ov.show'): pg.tap('#cl'); pg.wait_for_timeout(200)
+        pg.tap('#acts button[data-a="give"]'); pg.wait_for_timeout(300)
+        dose(pg, pg.tap); pg.wait_for_timeout(5000)
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}_watch2.png'))
+        h3 = pg.evaluate('document.documentElement.scrollHeight')
+        if pg.locator('#acts.swf button').count() != 6: fail.append(f'手機 {tag} 第 2 晚觀察吞服沒有一起列出指令')
+        if h3 > vh: fail.append(f'手機 {tag} 第 2 晚觀察吞服頁面高度 {h3} 超出畫面 {vh}')
         if errs: fail.append(f'手機 {tag} 錯誤：{errs}')
         print(f'手機 {tag}：頁高 {h} / 畫面 {vh}，錯誤 {len(errs)}')
         b.close()
