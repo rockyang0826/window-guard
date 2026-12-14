@@ -111,11 +111,11 @@ def desktop(p):
                         # 證號完整顯示（虛構號碼，不遮罩）
                         ids = pg.evaluate("[...document.querySelectorAll('#docs .row[data-k=idno]')].map(e=>e.dataset.v)")
                         if any(not re.fullmatch(r'[A-Z][12]\d{8}', x) for x in ids): fail.append(f'證號不是完整的號碼：{ids}')
-                        pg.click(f'#acts button[data-a="{st["ans"]}"]'); pg.wait_for_timeout(150)
-                        if st['ans'] != 'give':      # 暫緩／拒絕要指出是哪一條規則，再選怎麼跟病人說
+                        pg.click(f'#acts button[data-a="{"give" if st["ans"] == "give" else "no"}"]'); pg.wait_for_timeout(150)
+                        if st['ans'] != 'give':      # 不給藥要指出是哪一條規則，再選怎麼跟病人說
                             pg.click(f'#acts button[data-a="r:{st["rule"]}"]'); pg.wait_for_timeout(250)
                             say = pg.evaluate('window.__wg().say')
-                            if not say or len(say) != 3: fail.append(f'暫緩／拒絕後沒有出現三種說法：{say}')
+                            if not say or len(say) != 3: fail.append(f'不給藥後沒有出現三種說法：{say}')
                             else: pg.click(f'#acts button[data-a="s:{say.index("ok")}"]'); pg.wait_for_timeout(250)
                         st = pg.evaluate('window.__wg()')
                         if st['phase'] == 'dose':
@@ -132,7 +132,7 @@ def desktop(p):
                     elif st['phase'] == 'swallow': watch(pg)
                     else: pg.wait_for_timeout(200)
                 pg.wait_for_timeout(3000)
-                if pg.is_visible('#mgo'): fail.append('有追問、有暫緩，卻還是出現「隔天早上」')
+                if pg.is_visible('#mgo'): fail.append('有追問、有不給藥，卻還是出現「隔天早上」')
                 pg.screenshot(path=str(SHOTS / f'night{d+1}.png'))
                 pg.click('#go'); pg.wait_for_timeout(700)
             if not seen_shock: fail.append('第 2 晚沒有出現固定的震撼病例')
@@ -180,11 +180,20 @@ def mobile(p):
         pg.screenshot(path=str(SHOTS / f'phone_{tag}.png'))
         h = pg.evaluate('document.documentElement.scrollHeight')
         if h > vh: fail.append(f'手機 {tag} 頁面高度 {h} 超出畫面 {vh}')
-        # 選說法（三句話）也要一個畫面放得下：跳到第 2 晚的陳志豪，暫緩 → 過度鎮靜 → 三種說法
+        # 第 3 晚不給藥的理由最多（9 條＋回去），也要一個畫面放得下
+        pg.evaluate('__start(2)'); pg.wait_for_timeout(300)
+        if pg.is_visible('#ov.show'): pg.tap('#cl'); pg.wait_for_timeout(200)
+        pg.tap('#acts button[data-a="no"]'); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}_why3.png'))
+        if pg.locator('#acts button[data-a^="r:"]').count() != 9: fail.append(f'手機 {tag} 第 3 晚理由不是 9 條')
+        h4 = pg.evaluate('document.documentElement.scrollHeight')
+        if h4 > vh: fail.append(f'手機 {tag} 第 3 晚選理由時頁面高度 {h4} 超出畫面 {vh}')
+        pg.tap('#acts button[data-a="back"]'); pg.wait_for_timeout(200)
+        # 選說法（三句話）也要一個畫面放得下：跳到第 2 晚的陳志豪，不給藥 → 過度鎮靜 → 三種說法
         pg.evaluate('__start(1)'); pg.wait_for_timeout(300)
         if pg.is_visible('#ov.show'): pg.tap('#cl'); pg.wait_for_timeout(200)
         pg.evaluate("__only('陳志豪')"); pg.wait_for_timeout(300)
-        pg.tap('#acts button[data-a="hold"]'); pg.wait_for_timeout(150); pg.tap('#acts button[data-a="r:R6"]'); pg.wait_for_timeout(400)
+        pg.tap('#acts button[data-a="no"]'); pg.wait_for_timeout(150); pg.tap('#acts button[data-a="r:R6"]'); pg.wait_for_timeout(400)
         pg.screenshot(path=str(SHOTS / f'phone_{tag}_say.png'))
         h2 = pg.evaluate('document.documentElement.scrollHeight')
         if pg.locator('#acts button[data-a^="s:"]').count() != 3: fail.append(f'手機 {tag} 沒有出現三種說法')
@@ -222,7 +231,7 @@ def lazy(p):
             st = pg.evaluate('window.__wg()')
             if st['phase'] == 'doc':
                 # 有破綻的病人一定給藥（測試要確定會出現藥物流出），其他隨機
-                a = 'give' if st['shock'] or st['anom'] else random.choice(['give', 'hold', 'deny'])
+                a = 'give' if st['shock'] or st['anom'] else random.choice(['give', 'no'])
                 pg.click(f'#acts button[data-a="{a}"]'); pg.wait_for_timeout(150)
                 if a != 'give':
                     r = pg.locator('#acts button[data-a^="r:"]'); r.nth(random.randrange(r.count())).click(); pg.wait_for_timeout(200)
