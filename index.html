@@ -769,7 +769,10 @@ const LEAVE=['算了！我不喝了！（氣沖沖離開）','我明天去別家
 /* 每位病人的耐心秒數（第 1／2／3 晚；酒醉 ×0.7、想睡 ×1.6）。
    依「細心學生」時間模型調整：第 2、3 晚核對不自動判斷、要自己讀兩邊（約 4 秒／欄），欄位也變多，
    一般病人細心做完約 36–43 秒；75 秒讓他做完仍「平靜」、急性子只問姓名最多「不耐煩」、酒醉急性子不會被必要核對氣走。 */
-const PAT=[60,75,75];
+const PAT=[55,50,50];   /* 每位病人的耐心（秒）。細心核對約 23–36 秒（見 HANDOFF 耐心模型），做完大約「不耐煩」；拖太久才會氣走 */
+const PAT_POST=.5;      /* 蓋章之後（給藥機、選說法、觀察吞服）耐心以一半的速度繼續減；見底只抱怨留客訴，不會氣走 */
+/* 排隊壓力：每一位超過 TGT 秒，多出來的時間累積成 back（後面的人等的時間，每換一位減半）；下一位走進來時耐心先少 back 秒（最多 40%） */
+const TGT=[45,40,40],BACK_MAX=.4;
 
 
 /* ---------- 個性：越問越煩的人 ---------- */
@@ -793,7 +796,7 @@ const CHK=[
 ];
 function missing(c){return CHK.filter(k=>k[2](c)&&!(k[0]==='ask'?asked:chk[k[0]])).map(k=>k[1])}
 let tab=0,tabSt=[0,0];const compact=()=>matchMedia('(max-width:900px),(max-height:520px)').matches;
-let waited=0,limit=60,level=0,dayT=0,walkT=1,lastTs=0,react=null,asked=false,freezeUntil=0,pendingNext=null,tut=-1,tutDone=false,snap=null;
+let svcT=0,back=0,griped=false,waited=0,limit=60,level=0,dayT=0,walkT=1,lastTs=0,react=null,asked=false,freezeUntil=0,pendingNext=null,tut=-1,tutDone=false,snap=null;
 const cv=$('#scene');let cx=cv.getContext('2d'),mc=$('#miniC').getContext('2d');
 cx.setTransform(2,0,0,2,0,0);  /* 場景畫布是 2 倍底層，程式照舊用 640×280 座標；窗口裡的本人才看得到 2 倍肖像的細節 */
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -904,7 +907,11 @@ let charX=240,charY=36;   /* 病人這一格畫在哪（觀察吞服的手臂跟
 function drawScene(ts){
   const t=ts||0;bg(t);const c=cur();
   if(c&&LIVE.includes(phase)){
-    cases.slice(ci+1,ci+3).forEach((n,i)=>{cx.save();cx.imageSmoothingEnabled=true;cx.globalAlpha=.85;cx.drawImage(charCanvas(LOOK[n.lk],'normal'),34+i*48,118,44,53);cx.restore();cx.fillStyle='rgba(59,47,42,.45)';cx.fillRect(34+i*48,118,44,53)});
+    /* 排隊的人：前一位拖越久（back），後面的人越不耐煩；上方標出還有幾人在排 */
+    const qm=back>=8?'impatient':'normal',qn=cases.length-ci-1;
+    cases.slice(ci+1,ci+3).forEach((n,i)=>{cx.save();cx.imageSmoothingEnabled=true;cx.globalAlpha=.85;cx.drawImage(charCanvas(LOOK[n.lk],qm),34+i*48,118,44,53);cx.restore();cx.fillStyle='rgba(59,47,42,.45)';cx.fillRect(34+i*48,118,44,53)});
+    if(qn>0){const tx=`後面排隊 ${qn} 人`;cx.font='12px "DotGothic16",monospace';cx.textBaseline='top';const w=cx.measureText(tx).width+10;
+      cx.fillStyle=back>=8?'rgba(169,67,47,.92)':'rgba(45,42,38,.85)';cx.fillRect(34,100,w,16);cx.fillStyle='#FFFDF8';cx.fillText(tx,39,102)}
     const mood=faceMood();let x=240,y=36;
     if(walkT<.55){const p=walkT/.55;x=240-200*(1-p)*(1-p)}
     if(phase==='swallow'&&W&&cur().decoy==='cough'&&dOn()){if(!reduce)x+=Math.round(Math.sin(t/30)*2);y+=2}   /* 咳嗽：左右晃、往前傾 */
@@ -1235,11 +1242,13 @@ function patUI(){
 }
 function goalUI(){const st=dayStats[day];if(!st)return;if(quiet()){$('#hGoal').innerHTML=`目標 稽核 0・客訴 <b class="${st.cp<=1?'goalok':''}">${st.cp}</b>/1　<span style="opacity:.7">結果下班揭曉</span>`;return}const ok=st.bad===0&&st.cp<=1;$('#hGoal').innerHTML=`目標 稽核 <b class="${st.bad===0?'goalok':''}">${st.bad}</b>/0・客訴 <b class="${st.cp<=1?'goalok':''}">${st.cp}</b>/1`}
 function loadCase(){
-  const c=cur();$('#stamp').className='stamp px';tab=0;tabSt=[0,0];phase='doc';walkT=reduce?1:0;found=new Set();sel=null;react=null;waited=0;level=0;asked=false;
+  const c=cur();$('#stamp').className='stamp px';tab=0;tabSt=[0,0];phase='doc';walkT=reduce?1:0;found=new Set();sel=null;react=null;waited=0;level=0;asked=false;svcT=0;griped=false;
   limit=PAT[day]*(c.mood==='drunk'?.7:c.mood==='sleepy'?1.6:1);
+  const tutP=day===0&&ci===0&&!tutDone;if(!tutP&&back>0){waited=Math.min(limit*BACK_MAX,back);const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0}
   $('#hDay').textContent=day+1;$('#hDateV').textContent=DAYS[day].date.t;$('#hQ').textContent=`${ci+1}/${cases.length}`;scoreUI();$('#hCp').textContent=cp;
   $('#log').innerHTML='';logp(`${c.name}：${c.lines}`,'t');$('#skip').classList.remove('show');
   meHide();say(c.name+'（自稱）',c.lines);renderDocs();setActs('doc');
+  if(waited>=limit*.15)logp(`（${c.name} 在後面排了好一陣子，一走到窗口就有點不耐煩）`,'r');
   chk={};tutEv=new Set();pend=null;asked2=false;
   tut=(day===0&&ci===0&&!tutDone)?0:-1;coachShow();patUI();goalUI();
 }
@@ -1406,8 +1415,8 @@ function doseAct(a,c,st){
    含藥、杯裡剩藥的人涮杯時也只碰一下嘴唇（嘴裡有藥喝不下；一喝就把剩的藥喝掉了），所以喊停選「涮杯的水沒喝」也算抓到。
    抓到後選接下來怎麼處理（當場處理＋通報才對）。沒處理好就放行＝藥物流出，這位病人的分數收回。 */
 const STEP=['看他喝完','看杯子','請他加水再喝','請他開口說話','確認吞服，放行'];
-const SLEN=[4,.8,4.4,1.2];          /* 每一步動作的秒數（之後停住等指令）；第一步每個人一樣長，帶飲料的人不會多停 */
-const OWN_T=[2.9,3.9];               /* 吐進自己的飲料：喝完藥後第幾秒拿起飲料喝一口、第幾秒放下 */
+const SLEN=[4.2,.8,4.4,1.2];          /* 每一步動作的秒數（之後停住等指令）；第一步每個人一樣長，帶飲料的人不會多停 */
+const OWN_T=[2.5,4.1];               /* 吐進自己的飲料：喝完藥後第幾秒拿起飲料喝一口、第幾秒放下（加快後實際約 0.8 秒，不要再短） */
 const SWAL_T=2.2;                    /* 第一步第幾秒藥喝完（含藥的人從這時起鼓頰；杯裡剩藥的人從這時起杯底有藥） */
 const RINSE_T=2.5;                   /* 涮杯的水沒喝：杯子碰一下嘴唇就放下 */
 const DECOY_T=[.15,1.45];            /* 誘餌在「加水再喝」這一步的第幾秒出現、消失（接水時空著的那隻手） */
@@ -1511,8 +1520,9 @@ function watchGo(s){
   else if(s===3){const q=pickD(c.hasty?DLG.talkHasty:DLG.talk,'talk'),ch=an==='cheek'&&!W.res;qa(q[0],c.name,ch?pickD(DLG.cheek,'cheek'):q[1],c.hasty&&!ch)}
   setActs('sw');
 }
+const SPD=[1.5,2,2];   /* 觀察吞服動作的播放速度（第 1 晚教學稍慢）；破綻時機都以動作秒數計，一起變快 */
 function watchTick(dt){
-  if(!W||W.paused||W.fin)return;const c=cur(),an=anomOn(c);W.p+=dt;const s=W.step,p=W.p;
+  if(!W||W.paused||W.fin)return;const c=cur(),an=anomOn(c);W.p+=dt*(SPD[day]||2);const s=W.step,p=W.p;
   /* 破綻發生：證據一直留著，直到處理好；抓到以前隨時都可以喊停 */
   if(an&&!W.res){
     if(!W.occ&&((an==='own'&&s===0&&p>=OWN_T[0])||((an==='cheek'||an==='left')&&(s>0||p>=SWAL_T))||(an==='rinse'&&s===2&&p>=RINSE_T))){W.occ=true;
@@ -1526,7 +1536,14 @@ function watchTick(dt){
   if(c.anom==='cheek')react=W.occ&&!W.res?'puff':(react==='puff'?null:react);
 }
 /* 病人耐心扣一點（喊停、請他張口、請他收起蓋好的飲料） */
-function annoy(f){waited=Math.min(limit,waited+limit*f);const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();if(r<=0){leave();return true}return false}
+function annoy(f){waited=Math.min(limit,waited+limit*f);const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();if(r<=0){if(phase==='doc'){leave();return true}gripe()}return false}
+/* 蓋章之後：耐心以一半速度繼續減（病人在窗口前等你下指令）；見底只抱怨一次、留客訴，不會離開（藥還在手上、觀察還沒做完） */
+function postWait(dt){if(waited>=limit)return;waited=Math.min(limit,waited+dt*PAT_POST);const r=1-waited/limit;level=r<=.08?3:r<=.25?2:r<=.5?1:0;patUI();if(r<=0)gripe()}
+function gripe(){if(griped)return;griped=true;const c=cur(),st=dayStats[day],rw=rowOf(c);
+  rw.cp=1;cp++;st.cp++;score=Math.max(0,score-5);sfx.mad(3);$('#hCp').textContent=cp;
+  say(c.name,'到底好了沒啊？我要跟你們主管反映！',true);logp(`${c.name} 等太久，抱怨了一頓，留下客訴。`,'r');
+  slips.push({day:day+1,name:c.name,cp:1,you:'讓病人在窗口前等太久，留下客訴',ans:'核對確實，動作也要熟練',why:'病人還在窗口前，但已經等到受不了。後面還有人在排，每一位都拖一點，整排的人都會越來越不耐煩。'});
+  if(!quiet())toast('病人等太久，客訴 +1');goalUI()}
 /* 抓到破綻：a＝學生選的原因，real＝真正的破綻（含藥、杯裡剩藥的人選「涮杯的水沒喝」也算抓到）。接著選怎麼處理 */
 function catchIt(a,real,c,st){
   const rw=rowOf(c);if(rw.watch!=='caught'){score+=5;rw.pts=(rw.pts||0)+5}rw.watch='caught';rw.anom=real;
@@ -1628,10 +1645,10 @@ function leave(kind){
   slips.push({day:day+1,name:c.name,cp:1,you:'讓病人等太久，氣到離開',ans:AN[c.ans],why:c.ans==='give'?'病人今天沒有服到藥，可能出現戒斷，甚至到外面找藥。核對要確實，動作也要熟練。':'該擋下的仍要擋下，但應及早說明原因、請醫師或個管師協助，避免衝突升高。'})}
   toast('病人離開了，客訴 +1');goalUI();next();
 }
-function advance(){pendingNext=null;$('#skip').classList.remove('show');ci++;if(ci>=cases.length)endDay();else{loadCase();if(compact()&&day===0&&ci===1)notesPanel()}}
+function advance(){pendingNext=null;$('#skip').classList.remove('show');back=back*.5+Math.max(0,svcT-TGT[day]);ci++;if(ci>=cases.length)endDay();else{loadCase();if(compact()&&day===0&&ci===1)notesPanel()}}
 function next(){
   if(phase!=='gone')phase='done';$('#acts').querySelectorAll('button').forEach(b=>b.disabled=true);scoreUI();$('#hCp').textContent=cp;
-  $('#skip').classList.add('show');clearTimeout(pendingNext);pendingNext=setTimeout(advance,reduce?600:1500);
+  $('#skip').classList.add('show');clearTimeout(pendingNext);pendingNext=setTimeout(advance,reduce?500:900);
 }
 function skipNow(){if(pendingNext&&(phase==='done'||phase==='gone')){clearTimeout(pendingNext);advance()}}
 $('.booth').addEventListener('click',e=>{if(e.target!==cv)skipNow()});
@@ -1640,7 +1657,9 @@ function tick(dt){
   walkT+=dt;
   if(LIVE.includes(phase))dayT+=dt;
   const m=17*60+Math.floor(dayT*1.5);$('#hClock').textContent=`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
-  if(phase==='swallow'){watchTick(dt);return}
+  if(tut<0&&['doc','say','dose','swallow'].includes(phase))svcT+=dt;   /* 這一位花了多久（教學中不算） */
+  if(phase==='swallow')watchTick(dt);
+  if(['say','dose','swallow'].includes(phase)){postWait(dt);return}
   if(phase!=='doc'||tut>=0)return;
   waited+=dt;const r=1-waited/limit;const nl=r<=.08?3:r<=.25?2:r<=.5?1:0;
   if(nl!==level){if(nl>level){const c=cur(),line=MAD[nl-1][(ci+day)%4];say(c.name,line,nl>=2);logp(`${c.name}：${line}`,nl>=2?'r':'t');sfx.mad(nl)}level=nl}
@@ -1656,7 +1675,7 @@ function show(html){$('#panel').innerHTML=html;$('#ov').classList.add('show');tr
 function hide(){$('#ov').classList.remove('show')}
 function rulesHtml(upto,mark){return '<ol>'+RULES.filter(r=>r.day<=upto).map(r=>`<li><b>${r.t}</b>${mark&&r.day===mark?'<span class="new px">NEW</span>':''}：${esc(r.x)}</li>`).join('')+'</ol>'}
 function startDay(d){
-  day=d;ci=0;dayT=0;cases=buildDay(d);tries[d]++;
+  day=d;ci=0;dayT=0;back=0;cases=buildDay(d);tries[d]++;
   snap={score,cp,slips:slips.length};
   dayStats[day]={ok:0,bad:0,cp:0,proc:0,safe:0,swallow:0,blocked:[],rows:[],fs:[]};
   renderNotes();hide();loadCase();
@@ -1674,7 +1693,7 @@ function meaningHtml(st,head){
 /* ---------- 藥物流出回放 ---------- */
 const MOUTH0=[306,128];const RING={rinse:[410,206,28],cheek:[320,140,30],left:[484,160,50]};
 /* 重演破綻看得到的那一步：[步驟, 從第幾秒, 到第幾秒]；證據出現後畫紅圈 */
-const RPCLIP={own:[0,2.2,4],rinse:[2,1.4,5.4],left:[1,0,2.4],cheek:[3,0,3]};
+const RPCLIP={own:[0,2.1,4.4],rinse:[2,1.4,5.4],left:[1,0,2.4],cheek:[3,0,3]};
 function playReplay(cv2,rp){
   const g=cv2.getContext('2d');g.setTransform(2,0,0,2,0,0);const c=rp.c,an=c.anom,clip=RPCLIP[an]||[0,0,3],p0=clip[1],p1=clip[2],span=p1-p0+.9;let st0=null;
   function frame(ts){
@@ -1838,7 +1857,7 @@ document.addEventListener('keydown',e=>{
   else if(k===' '&&phase==='swallow'){e.preventDefault();if(W&&!W.fin)act('stop')}
   else if(/^[0-9]$/.test(k)){if(pendingNext){skipNow();return}const b=$('#acts').querySelectorAll('button')[k==='0'?9:+k-1];if(b&&!b.disabled)b.click()}
 });
-if(location.hash==='#debug'){window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};window.__start=d=>{tutDone=true;startDay(d)};window.__only=(...n)=>{const f=cases.filter(c=>n.indexOf(c.name)>=0);if(!f.length)return 0;cases=f;ci=0;loadCase();return f.length};window.__docs=()=>renderDocs();window.__rows=()=>({score,rows:dayStats[day].rows.map(r=>({name:r.name,watch:r.watch||null,pts:r.pts||0,noRep:!!r.noRep,openX:!!r.openX,fs:r.fs||0,miss:r.miss||[],wmiss:r.wmiss||[]})),slips:slips.map(s=>({name:s.name,out:!!s.out,proc:!!s.proc,you:s.you,why:s.why}))})}if(location.hash==='#debug')window.__wg=()=>({dose:DZ?DZ.v:null,doseT:cur()?doseT(cur()):null,rx:cur()?cur().dose:null,say:sayO?sayO.order:null,name:cur()?cur().name:null,shock:cur()?!!cur().shock:false,ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?anomOn(cur()):null,drink:cur()&&drinkOn(cur())?{k:cur().drink,xy:drinkPos()}:null,hd:W&&W.hd?W.hd.order:null,rf:W?W.rf:false,opened:W?W.opened:false,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
+if(location.hash==='#debug'){window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};window.__start=d=>{tutDone=true;startDay(d)};window.__only=(...n)=>{const f=cases.filter(c=>n.indexOf(c.name)>=0);if(!f.length)return 0;cases=f;ci=0;loadCase();return f.length};window.__docs=()=>renderDocs();window.__rows=()=>({score,rows:dayStats[day].rows.map(r=>({name:r.name,watch:r.watch||null,pts:r.pts||0,noRep:!!r.noRep,openX:!!r.openX,fs:r.fs||0,miss:r.miss||[],wmiss:r.wmiss||[]})),slips:slips.map(s=>({name:s.name,out:!!s.out,proc:!!s.proc,you:s.you,why:s.why}))})}if(location.hash==='#debug')window.__svc=v=>{svcT=v};window.__wg=()=>({back:Math.round(back*10)/10,svc:Math.round(svcT*10)/10,pat:Math.round(waited/limit*100),cp,dose:DZ?DZ.v:null,doseT:cur()?doseT(cur()):null,rx:cur()?cur().dose:null,say:sayO?sayO.order:null,name:cur()?cur().name:null,shock:cur()?!!cur().shock:false,ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?anomOn(cur()):null,drink:cur()&&drinkOn(cur())?{k:cur().drink,xy:drinkPos()}:null,hd:W&&W.hd?W.hd.order:null,rf:W?W.rf:false,opened:W?W.opened:false,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
 setActs('doc');titleScreen();requestAnimationFrame(loop);
 
 })();
