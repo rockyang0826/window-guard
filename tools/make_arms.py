@@ -44,7 +44,8 @@ def fore(k, elbow, wrist, w=18, cuff=True):
 
 def p_desk(k):
     X, Y = 396, 190
-    upper(k, SH, (384, 236)); paper_cup(k, X, Y); grip(k, X, Y, -1, arm_to=(384, 250))
+    # 手在杯子右側（和胸前、喝水同一個握法），拿起來時才不會像換了一隻手
+    upper(k, SH, (400, 236)); paper_cup(k, X, Y); grip(k, X, Y, 1, arm_to=(414, 250))
     return {'cup': [X, Y]}
 def p_chest(k):
     X, Y = 330, 158
@@ -60,10 +61,12 @@ def p_sip(k):
     grip(k, X, Y, 1, w=22, h=30, arm_to=(390, 250))
     return {'cup': [X, Y]}
 def p_reach(k):
+    # 杯子放在飲水機的出水口下（由遊戲畫），手伸過去用食指按出水鈕；不握杯，所以拿起來時不會換邊
     X, Y = 447, 182; sh = (SH[0] + LEAN, SH[1])
-    upper(k, sh, (404, 216)); fore(k, (404, 216), (437, 208), cuff=False)
-    paper_cup(k, X, Y); grip(k, X, Y, -1, arm_to=None)
-    k.line([(429, 205), (433, 216)], OLC, 1.0)
+    upper(k, sh, (408, 196)); fore(k, (408, 196), (441, 176))   # 手臂幾乎伸直，手肘微彎
+    k.limb([(441, 176), (448, 169)], 11, COL[SKIN], SKIN)          # 手腕
+    k.ell(451, 168, 8, 7, COL[SKIN], SKIN)                          # 握拳的手
+    k.limb([(455, 165), (458, 162)], 4, COL[SKIN], SKIN)            # 伸出的食指，按在藍色鈕上
     return {'cup': [X, Y]}
 def p_drink(k):
     # 杯子斜靠嘴邊（逆時針 50°），杯口朝左上，看得到杯內的液面
@@ -114,7 +117,7 @@ POSES = {
     'desk':    (p_desk,    'reaching down, hand holding a white paper cup on the counter, sweater sleeve'),
     'chest':   (p_chest,   'holding a white paper cup in front of chest, bent arm, sweater sleeve'),
     'drink':   (p_drink,   'drinking from a white paper cup, cup at lips, bent arm, sweater sleeve'),
-    'reach':   (p_reach,   'leaning, arm reaching to the side, holding a white paper cup under a water dispenser, sweater sleeve'),
+    'reach':   (p_reach,   'arm reaching to the side, pressing a button on a water dispenser with index finger, closed fist, sweater sleeve'),
     'low':     (p_low,     'lowering a white paper cup below the counter, bent arm, sweater sleeve'),
     'sip':     (p_sip,     'holding a bubble tea cup at mouth, sipping through a straw, bent arm, sweater sleeve'),
     'scratch': (p_scratch, 'raising one arm, scratching the side of head, fingers in hair, sweater sleeve'),
