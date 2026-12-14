@@ -4,8 +4,9 @@
 #       python tools/smoke_test.py desktop    （只跑電腦版）
 #       python tools/smoke_test.py mobile     （只跑手機版）
 #       python tools/smoke_test.py lazy       （偷懶玩家：不核對、亂選，確認稽核單和「隔天早上」會出現）
+#       python tools/smoke_test.py scenario   （觀察吞服的指定情境：抓到、處理、通報、藥物流出、不必要的張口）
 # 截圖存到 tools/shots/；有 JavaScript 錯誤時會列出並以非零代碼結束。
-import sys, pathlib, random, re
+import sys, pathlib, random, re, json
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -21,12 +22,24 @@ CHECKS = ['#scene', '#scene', '#ph',
           '.doc.sys .row[data-k=valid]', '.doc.sys .row[data-k=today]',
           '.doc.sys .row[data-k=last]', '.doc.sys .row[data-k=cross]']
 
-def do_checks(pg, clk):
+def put_drink(pg, tap=False):
+    """病人把沒蓋好的飲料放在窗口前：點那杯飲料請他收起來（蓋好的不用收）"""
+    st = pg.evaluate('window.__wg()'); d = st.get('drink')
+    if not d or d['k'] != 'open': return
+    box = pg.locator('#scene').bounding_box(); x, y = d['xy']
+    px, py = box['x'] + box['width'] * (x + 11) / 640, box['y'] + box['height'] * (y + 6) / 280
+    if tap: pg.touchscreen.tap(px, py)
+    else: pg.mouse.click(px, py)
+    pg.wait_for_timeout(300)
+    if pg.evaluate('window.__wg().drink'): fail.append(f'點了 {st["name"]} 的飲料，飲料沒有收起來')
+
+def do_checks(pg, clk, put=True):
     for s in CHECKS:
         try: clk(s)
         except Exception: pass
         pg.wait_for_timeout(60)
     pg.wait_for_timeout(1000)          # 等病人回答完姓名
+    if put: put_drink(pg)
 
 def tutorial(pg, clk):
     # 第一位病人是教學關：照流程核對完再給藥
@@ -34,21 +47,24 @@ def tutorial(pg, clk):
     do_checks(pg, clk)
 
 def watch(pg, lazy=False):
-    """觀察吞服：照按鈕一步一步做；病人自己做的怪動作（自帶飲料、涮杯水沒喝、藏杯）就喊停選原因，
-    只點頭不說話（含藥）就請他張口。lazy=True：喝完藥就直接放行（跳過步驟）。"""
+    """觀察吞服：照按鈕一步一步做；看到破綻（吐進飲料、涮杯的水沒喝、杯裡剩藥）就喊停選原因，
+    鼓頰（含藥）就請他張口；抓到後選「當場處理＋通報」。lazy=True：喝完藥就直接放行（跳過步驟）。"""
     for _ in range(400):
         st = pg.evaluate('window.__wg()')
         if st['phase'] != 'swallow' or st['fin']: return
+        if st['hd']:
+            pg.click(f'#acts button[data-a="h:{st["hd"].index("ok")}"]'); pg.wait_for_timeout(200); continue
         if lazy and st['ready']:
             pg.click('#acts button[data-a="ok"]'); pg.wait_for_timeout(200); return
-        if st['occ'] and not st['res'] and not st['paused'] and st['anom'] in ('own', 'rinse', 'take'):
+        if st['occ'] and not st['res'] and not st['paused'] and st['anom'] in ('own', 'rinse', 'left'):
             pg.click('#acts button[data-a="stop"]'); pg.wait_for_timeout(80)
             pg.click(f'#acts button[data-a="w:{st["anom"]}"]'); pg.wait_for_timeout(200); continue
         if st['ready'] and not st['paused']:
+            if st['anom'] == 'cheek' and st['occ'] and not st['res']:
+                pg.click('#acts button[data-a="open"]'); pg.wait_for_timeout(200); continue
             # 第 1 晚是「下一步」主按鈕；第 2、3 晚三個指令一起列出（g:1～g:3），照順序按
             nx = '#acts button[data-a="next"]'
             if st['step'] < 3: pg.click(nx if pg.locator(nx).count() else f'#acts button[data-a="g:{st["step"] + 1}"]')
-            elif st['anom'] == 'cheek' and not st['res']: pg.click('#acts button[data-a="open"]')
             else: pg.click('#acts button[data-a="ok"]'); pg.wait_for_timeout(200); return
         pg.wait_for_timeout(150)
 
@@ -128,7 +144,9 @@ def desktop(p):
             if '理由錯 0' not in code: fail.append(f'選對理由仍被記理由錯：{code}')
             if '流程漏核 0' not in code: fail.append(f'照流程核對仍被記流程漏核：{code}')
             if '說明不當 0' not in code: fail.append(f'選了說明原因的說法仍被記說明不當：{code}')
-            if '漏看 0' not in code: fail.append(f'照步驟觀察吞服仍有漏看：{code}')
+            if '藥物流出 0' not in code: fail.append(f'照步驟觀察吞服仍有藥物流出：{code}')
+            if '未通報 0' not in code: fail.append(f'抓到都選處理＋通報，仍被記未通報：{code}')
+            if '不必要的張口 0' not in code: fail.append(f'只對含藥的人請他張口，仍被記不必要的張口：{code}')
             if '劑量錯 0' not in code: fail.append(f'照規則設定劑量仍被記劑量錯：{code}')
             if '誤喊停 0' not in code: fail.append(f'只在破綻出現後喊停仍被記誤喊停：{code}')
         if errs: fail.append(f'電腦 {W}×{H} 錯誤：{errs}')
@@ -146,9 +164,12 @@ def mobile(p):
         pg.tap('#tabs [data-t="0"]'); pg.tap('#ph')
         pg.tap('.doc.idc .row[data-k=name]'); pg.tap('.doc.idc .row[data-k=idno]')
         pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.sys .row[data-k=valid]'); pg.tap('.doc.sys .row[data-k=today]'); pg.wait_for_timeout(80)
+        if pg.evaluate('window.__wg().tut') != 4: fail.append(f'手機 {tag} 教學沒有走到「請她收起飲料」那一步')
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}_drink.png'))
+        put_drink(pg, tap=True)                                          # 點飲料：請她收起來
         # 教學走完才會出現在可以蓋章的步驟
         tut = pg.evaluate('window.__wg().tut')
-        if tut != 4: fail.append(f'手機 {tag} 教學沒有走到蓋章那一步（停在第 {tut + 1} 步）')
+        if tut != 5: fail.append(f'手機 {tag} 教學沒有走到蓋章那一步（停在第 {tut + 1} 步）')
         pg.tap('#acts .give'); pg.wait_for_timeout(600)
         # 給藥機面板也要一個畫面放得下
         pg.screenshot(path=str(SHOTS / f'phone_{tag}_dose.png'))
@@ -177,6 +198,12 @@ def mobile(p):
         h3 = pg.evaluate('document.documentElement.scrollHeight')
         if pg.locator('#acts.swf button').count() != 6: fail.append(f'手機 {tag} 第 2 晚觀察吞服沒有一起列出指令')
         if h3 > vh: fail.append(f'手機 {tag} 第 2 晚觀察吞服頁面高度 {h3} 超出畫面 {vh}')
+        # 喊停 → 接下來怎麼處理（三選一）也要放得下；第 2 晚喊得對不對都會出現
+        pg.tap('#acts button[data-a="stop"]'); pg.wait_for_timeout(150); pg.tap('#acts button[data-a="w:rinse"]'); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / f'phone_{tag}_handle.png'))
+        h4 = pg.evaluate('document.documentElement.scrollHeight')
+        if pg.locator('#acts button[data-a^="h:"]').count() != 3: fail.append(f'手機 {tag} 喊停後沒有出現三種處理方式')
+        if h4 > vh: fail.append(f'手機 {tag} 選處理方式時頁面高度 {h4} 超出畫面 {vh}')
         if errs: fail.append(f'手機 {tag} 錯誤：{errs}')
         print(f'手機 {tag}：頁高 {h} / 畫面 {vh}，錯誤 {len(errs)}')
         b.close()
@@ -194,7 +221,8 @@ def lazy(p):
         while not pg.is_visible('#ov.show'):
             st = pg.evaluate('window.__wg()')
             if st['phase'] == 'doc':
-                a = 'give' if st['shock'] else random.choice(['give', 'hold', 'deny'])
+                # 有破綻的病人一定給藥（測試要確定會出現藥物流出），其他隨機
+                a = 'give' if st['shock'] or st['anom'] else random.choice(['give', 'hold', 'deny'])
                 pg.click(f'#acts button[data-a="{a}"]'); pg.wait_for_timeout(150)
                 if a != 'give':
                     r = pg.locator('#acts button[data-a^="r:"]'); r.nth(random.randrange(r.count())).click(); pg.wait_for_timeout(200)
@@ -220,8 +248,69 @@ def lazy(p):
     n_slip = pg.locator('#ov .slip').count(); print('稽核單／客訴張數：', n_slip)
     if not shock_card: fail.append('偷懶玩家沒追問就給震撼病例藥，卻沒有出現「隔天早上」')
     if '流程漏核 0' in code: fail.append(f'偷懶玩家沒有任何流程漏核：{code}')
+    if '藥物流出 0' in code: fail.append(f'偷懶玩家喝完就放行，卻沒有藥物流出：{code}')
     if n_slip < 10: fail.append(f'偷懶玩家的稽核單太少：{n_slip}')
     if errs: fail.append(f'偷懶玩家錯誤：{errs}')
+    b.close()
+
+def scenario(p):
+    """觀察吞服的指定情境（用 #debug 指定破綻）：確認抓到、處理、通報、藥物流出、不必要的張口照設計計分。"""
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1366, 'height': 768}); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(URL); pg.wait_for_timeout(900)
+    W = lambda: pg.evaluate('window.__wg()')
+    def ready(step=None, key='ready'):
+        for _ in range(150):
+            st = W()
+            if st[key] and (step is None or st['step'] == step): return st
+            pg.wait_for_timeout(100)
+        fail.append(f'情境：等不到 {key}（第 {step} 步）'); return W()
+    def go(k):        # 第 2、3 晚：直接下第 k 步；第 1 晚：按「下一步」
+        ready(); nx = '#acts button[data-a="next"]'
+        pg.click(nx if pg.locator(nx).count() else f'#acts button[data-a="g:{k}"]'); pg.wait_for_timeout(150)
+    def stop(r): pg.click('#acts button[data-a="stop"]'); pg.wait_for_timeout(100); pg.click(f'#acts button[data-a="w:{r}"]'); pg.wait_for_timeout(250)
+    def handle(kind):
+        hd = W()['hd']
+        if not hd: fail.append('情境：喊停後沒有出現「接下來怎麼處理」'); return
+        pg.click(f'#acts button[data-a="h:{hd.index(kind)}"]'); pg.wait_for_timeout(250)
+    def open_(): ready(); pg.click('#acts button[data-a="open"]'); pg.wait_for_timeout(250)
+    def release(): ready(); pg.click('#acts button[data-a="ok"]'); pg.wait_for_selector('#ov.show', timeout=6000)   # 只有一位病人：放行後就下班
+    def setup(anom, drink=None, put=True, d=1, name='何柏宇'):
+        pg.evaluate(f'__start({d})'); pg.wait_for_timeout(300)
+        pg.evaluate(f"__only('{name}')"); pg.wait_for_timeout(300)
+        pg.evaluate(f"__setc('anom',{json.dumps(anom)});__setc('decoy',null);__setc('drink',{json.dumps(drink)});__setc('away',0)")
+        pg.wait_for_timeout(700); do_checks(pg, pg.click, put)
+        n0 = len(pg.evaluate('__rows()')['slips'])                     # 蓋章前的稽核單張數（蓋章時的流程漏核也要算進來）
+        pg.click('#acts button[data-a="give"]'); pg.wait_for_timeout(250); dose(pg)
+        return n0
+    def check(label, n0, ok):
+        r = pg.evaluate('__rows()'); row = r['rows'][-1]; new = r['slips'][n0:]
+        if not ok(row, new): fail.append(f'情境「{label}」不對：{row}｜新稽核單 {new}')
+        print(f'情境 {label}：{row["watch"]}，分數 {row["pts"]}，新稽核單 {len(new)} 張')
+    n = setup('left'); go(1); ready(1); stop('left'); handle('ok'); go(2); go(3); release()
+    check('杯裡剩藥：看杯子時喊停＋處理通報', n, lambda r, s: r['watch'] == 'caught' and r['pts'] >= 15 and not r['noRep'] and not s)
+    n = setup('cheek'); go(1); go(2); ready(2, 'rf'); stop('rinse'); handle('ok'); go(3); release()
+    check('含藥：涮杯的水沒喝也算抓到', n, lambda r, s: r['watch'] == 'caught' and r['pts'] >= 15 and not s)
+    n = setup('cheek'); open_(); handle('ok'); go(1); go(2); go(3); release()
+    check('含藥：喝完就請他張口', n, lambda r, s: r['watch'] == 'caught' and not r['openX'] and not s)
+    n = setup('rinse'); go(1); go(2); ready(2, 'rf'); stop('rinse'); handle('hush'); go(3); release()
+    check('涮杯水沒喝：處理了但沒通報', n, lambda r, s: r['watch'] == 'caught' and r['noRep'] and len(s) == 1 and not s[0]['out'] and '不記錄' in s[0]['you'])
+    n = setup('left'); go(1); ready(1); stop('left'); handle('let'); go(2); go(3); release()
+    check('杯裡剩藥：只提醒下次注意＝藥物流出', n, lambda r, s: r['watch'] == 'missed' and r['pts'] == 0 and r['noRep'] and len(s) == 1 and s[0]['out'] and '提醒' in s[0]['you'])
+    n = setup('own', drink='open', put=False); ready(0, 'occ'); stop('own'); handle('ok'); go(1); go(2); go(3); release()
+    check('沒收沒蓋好的飲料：流程漏核，吐進飲料時喊停', n, lambda r, s: r['watch'] == 'caught' and any('飲料' in m for m in r['miss']) and len(s) == 1 and s[0]['proc'])
+    n = setup('own', drink='open'); go(1); go(2); go(3); release()
+    check('給藥前先收飲料：吐藥的機會沒了', n, lambda r, s: r['watch'] == 'prevent' and r['pts'] >= 15 and not s)
+    n = setup('rinse'); release()
+    check('喝完就放行：藥物流出＋步驟漏做', n, lambda r, s: r['watch'] == 'missed' and r['pts'] == 0 and len(r['wmiss']) == 3 and len(s) == 1 and s[0]['out'] and '如果請他加水再喝' in s[0]['why'])
+    n = setup(None, drink='closed'); open_(); go(1); stop('rinse'); handle('ok'); go(2); go(3); release()
+    check('沒有破綻：不必要的張口、喊錯也一樣選處理', n, lambda r, s: r['watch'] == 'clean' and r['openX'] and r['fs'] == 1 and not r['noRep'] and not s)
+    n = setup(None, d=0, name='謝宗翰'); ready(0); stop('rinse')
+    st = W()
+    if st['hd'] or st['paused']: fail.append(f'第 1 晚喊錯應該當場說明、不選處理方式：{st}')
+    go(1); go(2); go(3); release()
+    check('第 1 晚喊錯', n, lambda r, s: r['watch'] == 'clean' and r['fs'] == 1 and not s)
+    if errs: fail.append(f'情境錯誤：{errs}')
     b.close()
 
 with sync_playwright() as p:
@@ -229,5 +318,6 @@ with sync_playwright() as p:
     if which in ('all', 'desktop'): desktop(p)
     if which in ('all', 'mobile'): mobile(p)
     if which == 'lazy': lazy(p)
+    if which == 'scenario': scenario(p)
 print('\n'.join(['— 問題 —'] + fail) if fail else '全部通過')
 sys.exit(1 if fail else 0)
