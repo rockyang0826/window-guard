@@ -69,26 +69,10 @@ def p_reach(k):
     k.limb([(455, 165), (458, 162)], 4, COL[SKIN], SKIN)            # 伸出的食指，按在藍色鈕上
     return {'cup': [X, Y]}
 def p_drink(k):
-    # 杯子斜靠嘴邊（逆時針 50°），杯口朝左上，看得到杯內的液面
-    X, Y, deg = 320, 140, -50; cc = (X + 14, Y + 16)
-    upper(k, SH, (390, 236)); fore(k, (392, 236), (356, 176))
-    body = rot([(X, Y), (X + 28, Y), (X + 23, Y + 32), (X + 5, Y + 32)], *cc, deg)
-    k.poly(body, COL['cup'], FIX)
-    k.poly(rot([(X + 2.0, Y + 12), (X + 26.0, Y + 12), (X + 25.2, Y + 17), (X + 2.8, Y + 17)], *cc, deg), COL['band'], FIX, ol=0)
-    rc = rot([(X + 14, Y)], *cc, deg)[0]               # 杯口中心
-    pts = [(rc[0] + 15 * math.cos(t) * math.cos(math.radians(deg)) - 5.5 * math.sin(t) * math.sin(math.radians(deg)),
-            rc[1] + 15 * math.cos(t) * math.sin(math.radians(deg)) + 5.5 * math.sin(t) * math.cos(math.radians(deg)))
-           for t in np.linspace(0, 2 * math.pi, 40)]
-    k.poly(pts, COL['cup'], FIX, ol=1.2)
-    inner = [(rc[0] + (x - rc[0]) * .8, rc[1] + (y - rc[1]) * .72) for x, y in pts]
-    k.poly(inner, (214, 196, 170), FIX, ol=0)
-    # 手：從右下握住杯身
-    k.limb([(356, 176), (350, 164)], 11, COL[SKIN], SKIN)
-    k.ell(348, 160, 10, 11, COL[SKIN], SKIN)
-    for x0, y0, x1, y1 in ((344, 150, 332, 148), (343, 155, 330, 154), (342, 160, 331, 160), (341, 165, 333, 166)):
-        k.limb([(x0, y0), (x1, y1)], 3.6, COL[SKIN], SKIN)
-    # 杯口的液面（遊戲依藥量畫）：[中心 x, y, 半徑 x, y, 旋轉弧度]
-    return {'liq': [round(rc[0], 1), round(rc[1], 1), 11.5, 3.6, round(math.radians(deg), 3)]}
+    # 正面喝水：杯子幾乎直立、杯口貼著嘴唇，杯身擋在下巴前面，杯底微微朝前；手在杯子右側，四指從前面握住（同胸前的握法）
+    X, Y = 306, 146
+    upper(k, SH, (390, 236)); paper_cup(k, X, Y, deg=6); grip(k, X, Y + 4, 1, arm_to=(392, 250))
+    return {}
 def p_scratch(k):
     upper(k, SH, (414, 128)); fore(k, (414, 128), (390, 86))
     k.limb([(390, 86), (382, 76)], 11, COL[SKIN], SKIN)
@@ -116,7 +100,7 @@ def p_yawn(k):
 POSES = {
     'desk':    (p_desk,    'reaching down, hand holding a white paper cup on the counter, sweater sleeve'),
     'chest':   (p_chest,   'holding a white paper cup in front of chest, bent arm, sweater sleeve'),
-    'drink':   (p_drink,   'drinking from a white paper cup, cup at lips, bent arm, sweater sleeve'),
+    'drink':   (p_drink,   'drinking water from a white paper cup held in front of mouth, rim touching lips, front view, hand holding cup, bent arm, sweater sleeve'),
     'reach':   (p_reach,   'arm reaching to the side, pressing a button on a water dispenser with index finger, closed fist, sweater sleeve'),
     'low':     (p_low,     'lowering a white paper cup below the counter, bent arm, sweater sleeve'),
     'sip':     (p_sip,     'holding a bubble tea cup at mouth, sipping through a straw, bent arm, sweater sleeve'),
