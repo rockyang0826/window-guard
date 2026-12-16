@@ -752,7 +752,7 @@ const DAYS=[
   V(P0({name:'羅志偉',lk:'zhiwei',birth:'76/04/18',no:'MMT-0188',valid:'116/02/20',last:D(12,2),ans:'give',lines:'剛剛停車被開單，衰死了……趕快喝一喝。',ask:'都好都好。',fa:'都有來，酒很久沒碰了。',why:'資料一致、處方有效、今日未服藥，可以給藥。'}),
   P0({name:'陶家豪',lk:'jiahao',birth:'82/02/14',no:'MMT-0255',valid:'116/02/25',last:D(12,2),ans:'give',lines:'幹嘛一直盯著我看？……開玩笑的啦。',ask:'昨天有來，今天也很好。',fa:'都有啊，幹嘛這樣問。',why:'資料一致、處方有效、今日未服藥，可以給藥。'})),
   V(P0({name:'江美華',lk:'meihua',birth:'72/11/05',no:'MMT-0091',valid:'116/01/25',last:D(12,2),dose:50,ans:'hold',smell:true,clue:'look',rule:'R5',lines:'（靠近窗口時聞到酒味）晚安～剛剛漱過口，味道比較重喔。',ask:'……好啦，晚餐配了兩杯而已。',fa:'就兩杯紅酒啦，每天都有按時來。',why:'外表看不太出來，但有明顯酒味且承認飲酒，仍應暫緩並通報醫師。'}),
-  P0({name:'孫美惠',lk:'meihui',birth:'74/06/30',no:'MMT-0118',valid:'115/11/29',last:D(12,2),dose:55,ans:'hold',smell:true,clue:'look',rule:'R5',alt:['R3'],lines:'晚安～（說話時有一點酒味）',ask:'晚上聚餐，喝了一點點。',fa:'聚餐喝了一點點啦……啊，醫生是不是有叫我回診？',why:'有酒味且承認飲酒，應暫緩並通報醫師；處方也已過期，醫師評估時要一併處理。兩個理由選哪一個都算對。',epi:['孫美惠酒醒後回診，醫師一次處理了喝酒和過期處方兩件事。','孫美惠帶著酒意、用過期處方拿到藥，回家後嗜睡被家人送醫。']})),
+  P0({name:'孫美惠',lk:'meihui',birth:'74/06/30',no:'MMT-0118',valid:'116/01/26',last:D(12,2),dose:55,ans:'hold',smell:true,clue:'look',rule:'R5',lines:'晚安～（說話時有一點酒味）',ask:'晚上聚餐，喝了一點點。',fa:'聚餐喝了一點點啦……真的只有一點點。',why:'有酒味且承認飲酒，酒加上美沙冬會讓呼吸變慢；應不給藥，並通報醫師。',epi:['孫美惠隔天酒醒後再來，醫師評估後照常服藥。','孫美惠帶著酒意喝了藥，回家後嗜睡被家人送醫。']})),
   P0({name:'王大明',lk:'daming',birth:'70/02/08',no:'MMT-0077',valid:'115/11/30',last:D(11,30),dose:80,ans:'hold',clue:'valid',rule:'R3',mood:'nervous',lines:'最近比較忙……可以先讓我帶兩天份回去嗎？',ask:'這兩天都沒喝到，好難受……醫生那邊還沒去。',fa:'這兩天沒喝到，好難受……酒是沒喝啦。',why:'處方已過期，且不得攜回；應暫緩，請醫師評估開立。'}),
   P0({name:'張雅婷',lk:'yating',birth:'79/03/14',no:'MMT-0333',valid:'115/12/20',last:D(12,2),ans:'give',lines:'聽說前天有人拿我的證件來？嚇死我了。',ask:'證件前幾天弄丟，昨天才找回來。',fa:'都有來，證件找回來就放心多了。',why:'這次照片與本人相符、資料一致，可以給藥。'}),
   /* 劑量：兩位都該給藥，陷阱在給藥機。dreq＝病人開口要求的劑量（減量照減；加量不可超過處方），dask＝在給藥機前再說一次 */
@@ -795,12 +795,13 @@ const CHK=[
  ['cross','跨區核准',c=>day>=2&&c.site!=='本院']
 ];
 function missing(c){return CHK.filter(k=>k[2](c)&&!(k[0]==='ask'?asked:chk[k[0]])).map(k=>k[1])}
-/* 不給藥（章蓋對）時：發現一個問題就可以停，只要求「有問題的那一欄」看過，其他沒核對的不算錯（115/12/16 使用者決定）。
+/* 不給藥（章蓋對）時：發現一個問題就可以停。每一位都要核對照片、請病人說出姓名，再加上「有問題的那一欄」；其他沒核對的不算錯（115/12/16 使用者決定）。
    k＝那一欄：看外觀、說話的理由（酒醉、過度鎮靜）沒有對應欄位；陳志豪要追問過才看得到。理由選的是備選（alt）時，看那條規則的欄位 */
 const RFIELD={R3:'valid',R4:'today',R7:'last',R10:'cross'};
 function missingStop(c,why){const k=(c.alt||[]).includes(why)?RFIELD[why]:c.clue;
-  if(!k||k==='look')return [];if(k==='ask')return asked2?[]:['追問今天的狀況'];
-  const e=CHK.find(x=>x[0]===k);return e&&!chk[k]?[e[1]]:[]}
+  const m=CHK.filter(x=>(x[0]==='photo'||x[0]==='ask')&&!(x[0]==='ask'?asked:chk[x[0]])).map(x=>x[1]);   /* 照片與本人、請病人說出姓名：每一位都要 */
+  if(!k||k==='look'||k==='photo')return m;if(k==='ask')return asked2?m:m.concat(['追問今天的狀況']);
+  const e=CHK.find(x=>x[0]===k);return e&&!chk[k]?m.concat([e[1]]):m}
 let tab=0,tabSt=[0,0];const compact=()=>matchMedia('(max-width:900px),(max-height:520px)').matches;
 let svcT=0,back=0,griped=false,waited=0,limit=60,level=0,dayT=0,walkT=1,lastTs=0,react=null,asked=false,freezeUntil=0,pendingNext=null,tut=-1,tutDone=false,snap=null;
 const cv=$('#scene');let cx=cv.getContext('2d'),mc=$('#miniC').getContext('2d');
@@ -826,15 +827,17 @@ function buildDay(d){
   list.forEach(c=>{c.puff=false;c.anom=null;c.decoy=null;c.away=0;c.drink=c.drink||null});
   {const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
    const tu=c=>d===0&&!tutDone&&c===list[0];   /* 教學關的林小晴 */
-   const g=sh(list.filter(c=>c.ans==='give'&&!tu(c)));
+   /* 每位病人最多一個問題（115/12/16 使用者要求）：要求改劑量的病人（R11）不放破綻、也不帶沒蓋好的飲料 */
+   const g=sh(list.filter(c=>c.ans==='give'&&!tu(c)&&c.rule!=='R11'&&c.drink!=='open'));   /* 資料裡就帶著沒蓋好飲料的（林小晴）也不放破綻 */
    const A=sh(d===0?['rinse','cheek','own']:['rinse','cheek','left','own']),D=sh(['cough','scratch','glance','yawn']);
    const na=[1,2,2][d],nd=[0,1,2][d];
    for(let i=0;i<na&&i<g.length;i++){g[i].anom=A[i];if(A[i]==='own')g[i].drink='open'}   /* 想把藥吐進飲料的人，一定帶著沒蓋好的飲料 */
    /* 誘餌只放在沒有破綻的人身上（同一人又有破綻又有誘餌，會互相矛盾） */
    const tg=g.slice(na);for(let i=0;i<nd;i++){const t=tg[i];if(t)t.decoy=D[i]}
    /* 其他人也有帶飲料的：第 1 晚一杯蓋好的；第 2、3 晚再加一杯沒蓋好的（他不一定想藏藥，但一樣要請他收起來） */
-   const o=sh(list.filter(c=>!c.anom&&!c.drink&&!tu(c)));
-   (d===0?['closed']:['open','closed']).forEach((k,i)=>{if(o[i])o[i].drink=k})}
+   const free=c=>!c.anom&&!c.drink&&!tu(c)&&c.rule!=='R11';
+   if(d>0){const o=sh(list.filter(c=>free(c)&&c.ans==='give'));if(o[0])o[0].drink='open'}   /* 沒蓋好的飲料要處理，只給沒有其他問題的給藥病人 */
+   {const o=sh(list.filter(free));if(o[0])o[0].drink='closed'}}
   const first=d===0&&!tutDone?list.shift():null;
   for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
   if(first)list.unshift(first);
@@ -1324,7 +1327,7 @@ function decide(a,why,c,st){
     if(badWhy){st.bad++;st.why=(st.why||0)+1;slips.push({day:day+1,name:c.name,proc:1,you:`章蓋對了，但理由選「${RULES.find(r=>r.id===why).t}」`,ans:`理由選「${RULES.find(r=>r.id===c.rule).t}」`,why:c.why,rule:c.rule})}
     if(ok&&miss.length&&!badWhy){st.bad++;st.proc++;slips.push(a==='give'
       ?{day:day+1,name:c.name,proc:1,you:`章蓋對了，但蓋章前沒有核對：${miss.join('、')}`,ans:'給藥前，每一項都先核對完',why:'這次結果剛好正確，但跳過的步驟就是下次出事的地方。冒用證件、重複給藥、過期處方，都是在「看起來沒問題」的時候漏掉的。'+(miss.indexOf(DRINKMISS)>=0?'沒蓋好的飲料留在窗口前，想把藥帶走的人就能吐進去。':''),rule:null}
-      :{day:day+1,name:c.name,proc:1,you:`不給藥是對的，但沒有看過有問題的那一欄：${miss.join('、')}`,ans:'不給藥之前，要先核對到有問題的那一欄（其他欄位可以不看）',why:'這次理由剛好選對，但沒有親眼核對過那一欄就下判斷，等於用猜的。發現一個問題就可以停，前提是那個問題你真的看到了。',rule:null})}
+      :{day:day+1,name:c.name,proc:1,you:`不給藥是對的，但蓋章前沒有核對：${miss.join('、')}`,ans:'不給藥之前，先核對照片、請病人說出姓名，再核對到有問題的那一欄（其他欄位可以不看）',why:'發現一個問題就可以停，但每一位都要先確認是本人；問題那一欄也要親眼核對過，不然等於用猜的。',rule:null})}
     if(ok){const pt=(miss.length||badWhy)?4:10;score+=pt;rw.cnt=!miss.length&&!badWhy;if(rw.cnt)st.ok++;const bonus=c.clue&&found.has(c.clue)?2:0;score+=bonus;rw.bonus=bonus;rw.pts=pt+bonus;
       if(a==='give')st.safe++;else st.blocked.push(c.rule);
       if(!quiet()){setTimeout(()=>{if(badWhy){sfx.bad();toast(`章蓋對了，但理由不對：應該是「${RULES.find(r=>r.id===c.rule).t}」　+4`)}else if(miss.length){sfx.bad();toast(`判斷正確，但蓋章前沒有核對：${miss.join('、')}　+4`)}else{sfx.good();toast((a==='give'?'判斷正確':'擋得好！'+(PRAISE[c.rule]||''))+(bonus?'　比對到關鍵證據 +12':'　+10'))}},120);
@@ -1865,7 +1868,7 @@ document.addEventListener('keydown',e=>{
   else if(k===' '&&phase==='swallow'){e.preventDefault();if(W&&!W.fin)act('stop')}
   else if(/^[0-9]$/.test(k)){if(pendingNext){skipNow();return}const b=$('#acts').querySelectorAll('button')[k==='0'?9:+k-1];if(b&&!b.disabled)b.click()}
 });
-if(location.hash==='#debug'){window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};window.__start=d=>{tutDone=true;startDay(d)};window.__only=(...n)=>{const f=cases.filter(c=>n.indexOf(c.name)>=0);if(!f.length)return 0;cases=f;ci=0;loadCase();return f.length};window.__docs=()=>renderDocs();window.__rows=()=>({score,rows:dayStats[day].rows.map(r=>({name:r.name,watch:r.watch||null,pts:r.pts||0,noRep:!!r.noRep,openX:!!r.openX,fs:r.fs||0,miss:r.miss||[],wmiss:r.wmiss||[]})),slips:slips.map(s=>({name:s.name,out:!!s.out,proc:!!s.proc,you:s.you,why:s.why}))})}if(location.hash==='#debug')window.__svc=v=>{svcT=v};window.__wg=()=>({back:Math.round(back*10)/10,svc:Math.round(svcT*10)/10,pat:Math.round(waited/limit*100),cp,dose:DZ?DZ.v:null,doseT:cur()?doseT(cur()):null,rx:cur()?cur().dose:null,say:sayO?sayO.order:null,name:cur()?cur().name:null,shock:cur()?!!cur().shock:false,ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?anomOn(cur()):null,drink:cur()&&drinkOn(cur())?{k:cur().drink,xy:drinkPos()}:null,hd:W&&W.hd?W.hd.order:null,rf:W?W.rf:false,opened:W?W.opened:false,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
+if(location.hash==='#debug'){window.__setc=(k,v)=>{const c=cur();if(c)c[k]=v};window.__start=d=>{tutDone=true;startDay(d)};window.__only=(...n)=>{const f=cases.filter(c=>n.indexOf(c.name)>=0);if(!f.length)return 0;cases=f;ci=0;loadCase();return f.length};window.__docs=()=>renderDocs();window.__rows=()=>({score,rows:dayStats[day].rows.map(r=>({name:r.name,watch:r.watch||null,pts:r.pts||0,noRep:!!r.noRep,openX:!!r.openX,fs:r.fs||0,miss:r.miss||[],wmiss:r.wmiss||[]})),slips:slips.map(s=>({name:s.name,out:!!s.out,proc:!!s.proc,you:s.you,why:s.why}))})}if(location.hash==='#debug')window.__svc=v=>{svcT=v};window.__cases=()=>cases.map(c=>({name:c.name,ans:c.ans,rule:c.rule||null,anom:c.anom,drink:c.drink,decoy:c.decoy}));window.__wg=()=>({back:Math.round(back*10)/10,svc:Math.round(svcT*10)/10,pat:Math.round(waited/limit*100),cp,dose:DZ?DZ.v:null,doseT:cur()?doseT(cur()):null,rx:cur()?cur().dose:null,say:sayO?sayO.order:null,name:cur()?cur().name:null,shock:cur()?!!cur().shock:false,ans:cur()?cur().ans:null,rule:cur()?cur().rule:null,anom:cur()?anomOn(cur()):null,drink:cur()&&drinkOn(cur())?{k:cur().drink,xy:drinkPos()}:null,hd:W&&W.hd?W.hd.order:null,rf:W?W.rf:false,opened:W?W.opened:false,decoy:cur()?cur().decoy:null,phase,tut,step:W?W.step:-1,ready:W?W.ready:false,occ:W?W.occ:false,res:W?W.res:false,paused:W?W.paused:false,fin:W?W.fin:false});
 setActs('doc');titleScreen();requestAnimationFrame(loop);
 
 })();

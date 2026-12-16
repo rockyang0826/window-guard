@@ -327,6 +327,7 @@ def scenario(p):
         else: fail.append(f'情境：抽不到 {names}')
         pg.wait_for_timeout(700)
         for sel in clicks: pg.click(sel); pg.wait_for_timeout(300)
+        pg.wait_for_timeout(1000)          # 等病人回答完姓名
         n0 = len(pg.evaluate('__rows()')['slips'])
         pg.click('#acts button[data-a="no"]'); pg.wait_for_timeout(200); pg.click(f'#acts button[data-a="r:{why}"]'); pg.wait_for_timeout(1500)
         pg.click(f'#acts button[data-a="s:{W()["say"].index("ok")}"]'); pg.wait_for_selector('#ov.show', timeout=8000)   # 選正確的說法
@@ -335,14 +336,25 @@ def scenario(p):
         r = pg.evaluate('__rows()'); row = r['rows'][-1]; new = [x for x in r['slips'][n0:] if x.get('proc')]
         if not ok(row, new): fail.append(f'情境「{label}」不對：{row}｜新流程稽核單 {new}')
         print(f'情境 {label}：漏核 {row["miss"]}，流程稽核單 {len(new)} 張')
+    ID = ['#scene', '#ph']        # 請病人說出姓名、照片與本人：每一位都要
+    n = refuse(0, ['黃建國', '魏士傑'], ID + ['.doc.sys .row[data-k=today]'], 'R4')
+    check2('不給藥：核對身分＋今日紀錄就停', n, lambda r, s: not r['miss'] and not s)
     n = refuse(0, ['黃建國', '魏士傑'], ['.doc.sys .row[data-k=today]'], 'R4')
-    check2('不給藥：只看了今日紀錄就停', n, lambda r, s: not r['miss'] and not s)
-    n = refuse(0, ['黃建國', '魏士傑'], [], 'R4')
+    check2('不給藥：沒核對照片和姓名', n, lambda r, s: r['miss'] == ['照片與本人', '請病人說出姓名'] and len(s) == 1)
+    n = refuse(0, ['黃建國', '魏士傑'], ID, 'R4')
     check2('不給藥：有問題的那一欄沒看', n, lambda r, s: r['miss'] == ['今日服藥紀錄'] and len(s) == 1)
-    n = refuse(2, ['孫美惠'], ['.doc.sys .row[data-k=valid]'], 'R3')
-    check2('不給藥：備選理由（處方過期），只看了處方效期', n, lambda r, s: not r['miss'] and not s)
-    n = refuse(1, ['劉家銘', '方俊傑'], [], 'R5')
-    check2('不給藥：酒醉看外觀就好，不必核對欄位', n, lambda r, s: not r['miss'] and not s)
+    n = refuse(1, ['劉家銘', '方俊傑'], ID, 'R5')
+    check2('不給藥：酒醉看外觀，核對身分就好', n, lambda r, s: not r['miss'] and not s)
+    # 每位病人最多一個問題：規則問題（含要求改劑量）、觀察破綻、沒蓋好的飲料不會疊在同一位（吐進飲料的人本來就帶著飲料）
+    bad = set()
+    for d in range(3):
+        for _ in range(30):
+            pg.evaluate(f'__start({d})')
+            for c in pg.evaluate('__cases()'):
+                k = (1 if c['rule'] else 0) + (1 if c['anom'] else 0) + (1 if c['drink'] == 'open' and c['anom'] != 'own' else 0)
+                if k > 1: bad.add((d + 1, c['name'], c['rule'], c['anom'], c['drink']))
+    if bad: fail.append(f'有病人同時有兩個以上的問題：{sorted(bad)}')
+    print('每位病人最多一個問題：', '是' if not bad else bad)
     if errs: fail.append(f'情境錯誤：{errs}')
     b.close()
 
