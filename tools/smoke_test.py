@@ -319,6 +319,30 @@ def scenario(p):
     if st['hd'] or st['paused']: fail.append(f'第 1 晚喊錯應該當場說明、不選處理方式：{st}')
     go(1); go(2); go(3); release()
     check('第 1 晚喊錯', n, lambda r, s: r['watch'] == 'clean' and r['fs'] == 1 and not s)
+    # 不給藥：發現一個問題就可以停，只要求有問題的那一欄看過
+    def refuse(d, names, clicks, why):
+        for _ in range(20):            # 每晚每個位置隨機抽一位：抽到名單裡的人為止
+            pg.evaluate(f'__start({d})'); pg.wait_for_timeout(200)
+            if pg.evaluate(f"__only({','.join(repr(x) for x in names)})"): break
+        else: fail.append(f'情境：抽不到 {names}')
+        pg.wait_for_timeout(700)
+        for sel in clicks: pg.click(sel); pg.wait_for_timeout(300)
+        n0 = len(pg.evaluate('__rows()')['slips'])
+        pg.click('#acts button[data-a="no"]'); pg.wait_for_timeout(200); pg.click(f'#acts button[data-a="r:{why}"]'); pg.wait_for_timeout(1500)
+        pg.click(f'#acts button[data-a="s:{W()["say"].index("ok")}"]'); pg.wait_for_selector('#ov.show', timeout=8000)   # 選正確的說法
+        return n0
+    def check2(label, n0, ok):
+        r = pg.evaluate('__rows()'); row = r['rows'][-1]; new = [x for x in r['slips'][n0:] if x.get('proc')]
+        if not ok(row, new): fail.append(f'情境「{label}」不對：{row}｜新流程稽核單 {new}')
+        print(f'情境 {label}：漏核 {row["miss"]}，流程稽核單 {len(new)} 張')
+    n = refuse(0, ['黃建國', '魏士傑'], ['.doc.sys .row[data-k=today]'], 'R4')
+    check2('不給藥：只看了今日紀錄就停', n, lambda r, s: not r['miss'] and not s)
+    n = refuse(0, ['黃建國', '魏士傑'], [], 'R4')
+    check2('不給藥：有問題的那一欄沒看', n, lambda r, s: r['miss'] == ['今日服藥紀錄'] and len(s) == 1)
+    n = refuse(2, ['孫美惠'], ['.doc.sys .row[data-k=valid]'], 'R3')
+    check2('不給藥：備選理由（處方過期），只看了處方效期', n, lambda r, s: not r['miss'] and not s)
+    n = refuse(1, ['劉家銘', '方俊傑'], [], 'R5')
+    check2('不給藥：酒醉看外觀就好，不必核對欄位', n, lambda r, s: not r['miss'] and not s)
     if errs: fail.append(f'情境錯誤：{errs}')
     b.close()
 

@@ -795,6 +795,12 @@ const CHK=[
  ['cross','跨區核准',c=>day>=2&&c.site!=='本院']
 ];
 function missing(c){return CHK.filter(k=>k[2](c)&&!(k[0]==='ask'?asked:chk[k[0]])).map(k=>k[1])}
+/* 不給藥（章蓋對）時：發現一個問題就可以停，只要求「有問題的那一欄」看過，其他沒核對的不算錯（115/12/16 使用者決定）。
+   k＝那一欄：看外觀、說話的理由（酒醉、過度鎮靜）沒有對應欄位；陳志豪要追問過才看得到。理由選的是備選（alt）時，看那條規則的欄位 */
+const RFIELD={R3:'valid',R4:'today',R7:'last',R10:'cross'};
+function missingStop(c,why){const k=(c.alt||[]).includes(why)?RFIELD[why]:c.clue;
+  if(!k||k==='look')return [];if(k==='ask')return asked2?[]:['追問今天的狀況'];
+  const e=CHK.find(x=>x[0]===k);return e&&!chk[k]?[e[1]]:[]}
 let tab=0,tabSt=[0,0];const compact=()=>matchMedia('(max-width:900px),(max-height:520px)').matches;
 let svcT=0,back=0,griped=false,waited=0,limit=60,level=0,dayT=0,walkT=1,lastTs=0,react=null,asked=false,freezeUntil=0,pendingNext=null,tut=-1,tutDone=false,snap=null;
 const cv=$('#scene');let cx=cv.getContext('2d'),mc=$('#miniC').getContext('2d');
@@ -1313,10 +1319,12 @@ const holdLog=(a,why)=>why==='R6'?'你：已請護理師評估，並通報醫師
 /* 蓋章判分：章要對、理由要對、核對要做完 */
 function decide(a,why,c,st){
     stamp(a);
-    const ok=(a==='give')===(c.ans==='give'),miss=missing(c).concat(a==='give'&&c.drink==='open'&&!c.away?[DRINKMISS]:[]),badWhy=ok&&a!=='give'&&why!==c.rule&&!(c.alt||[]).includes(why);
+    const ok=(a==='give')===(c.ans==='give'),miss=a==='give'?missing(c).concat(c.drink==='open'&&!c.away?[DRINKMISS]:[]):ok?missingStop(c,why):missing(c),badWhy=ok&&a!=='give'&&why!==c.rule&&!(c.alt||[]).includes(why);
     const rw=rowOf(c);rw.you=AN[a]+(why?`（${RULES.find(r=>r.id===why).t}）`:'');rw.ans=AN[c.ans];rw.ok=ok;rw.miss=miss;rw.badWhy=badWhy;
     if(badWhy){st.bad++;st.why=(st.why||0)+1;slips.push({day:day+1,name:c.name,proc:1,you:`章蓋對了，但理由選「${RULES.find(r=>r.id===why).t}」`,ans:`理由選「${RULES.find(r=>r.id===c.rule).t}」`,why:c.why,rule:c.rule})}
-    if(ok&&miss.length&&!badWhy){st.bad++;st.proc++;slips.push({day:day+1,name:c.name,proc:1,you:`章蓋對了，但蓋章前沒有核對：${miss.join('、')}`,ans:'每一位都先核對完再蓋章',why:'這次結果剛好正確，但跳過的步驟就是下次出事的地方。冒用證件、重複給藥、過期處方，都是在「看起來沒問題」的時候漏掉的。'+(miss.indexOf(DRINKMISS)>=0?'沒蓋好的飲料留在窗口前，想把藥帶走的人就能吐進去。':''),rule:null})}
+    if(ok&&miss.length&&!badWhy){st.bad++;st.proc++;slips.push(a==='give'
+      ?{day:day+1,name:c.name,proc:1,you:`章蓋對了，但蓋章前沒有核對：${miss.join('、')}`,ans:'給藥前，每一項都先核對完',why:'這次結果剛好正確，但跳過的步驟就是下次出事的地方。冒用證件、重複給藥、過期處方，都是在「看起來沒問題」的時候漏掉的。'+(miss.indexOf(DRINKMISS)>=0?'沒蓋好的飲料留在窗口前，想把藥帶走的人就能吐進去。':''),rule:null}
+      :{day:day+1,name:c.name,proc:1,you:`不給藥是對的，但沒有看過有問題的那一欄：${miss.join('、')}`,ans:'不給藥之前，要先核對到有問題的那一欄（其他欄位可以不看）',why:'這次理由剛好選對，但沒有親眼核對過那一欄就下判斷，等於用猜的。發現一個問題就可以停，前提是那個問題你真的看到了。',rule:null})}
     if(ok){const pt=(miss.length||badWhy)?4:10;score+=pt;rw.cnt=!miss.length&&!badWhy;if(rw.cnt)st.ok++;const bonus=c.clue&&found.has(c.clue)?2:0;score+=bonus;rw.bonus=bonus;rw.pts=pt+bonus;
       if(a==='give')st.safe++;else st.blocked.push(c.rule);
       if(!quiet()){setTimeout(()=>{if(badWhy){sfx.bad();toast(`章蓋對了，但理由不對：應該是「${RULES.find(r=>r.id===c.rule).t}」　+4`)}else if(miss.length){sfx.bad();toast(`判斷正確，但蓋章前沒有核對：${miss.join('、')}　+4`)}else{sfx.good();toast((a==='give'?'判斷正確':'擋得好！'+(PRAISE[c.rule]||''))+(bonus?'　比對到關鍵證據 +12':'　+10'))}},120);
