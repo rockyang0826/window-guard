@@ -252,6 +252,10 @@ header,.err,.foot{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){.stamp.on{animation:none;opacity:.95}.hit .booth,.hit .dwrap{animation:none}.pulse{animation:none}}
 /* iPhone SE 等窄螢幕：藥師泡泡變窄（不蓋到窗口前的飲料），字小一點才不會太高 */
 @media (max-width:360px){.me{font-size:14px;padding:3px 7px}}
+/* 觀察吞服的漫畫頁（?art=manga）：左側三成放耐心與藥師的話，電腦版病人的對話放在大格下方 */
+body.mgp .pat{width:27.5%}body.mgp .me{max-width:27.5%;left:1.5%}
+@media (min-width:901px) and (min-height:521px){body.mgp .bubble{left:52%;right:1.6%;top:auto;bottom:3%}body.mgp .bubble::before{display:none}}
+@media (max-width:360px){body.mgp .me{font-size:13px;padding:2px 5px}}
 </style>
 </head>
 <body>
@@ -928,7 +932,7 @@ function faceMood(){
 const LIVE=['doc','say','dose','swallow','done','gone'];   /* 病人在窗口前的階段 */
 let charX=240,charY=36;   /* 病人這一格畫在哪（觀察吞服的手臂跟著它） */
 function drawScene(ts){
-  const t=ts||0;bg(t);const c=cur();
+  const t=ts||0;bg(t);const c=cur();if(!curO)document.body.classList.toggle('mgp',pageOn(c));
   if(c&&LIVE.includes(phase)){
     /* 排隊的人：前一位拖越久（back），後面的人越不耐煩；上方標出還有幾人在排 */
     const qm=back>=8?'impatient':'normal',qn=cases.length-ci-1;
@@ -1038,7 +1042,7 @@ function watchPlan(c){
 /* ---------- 觀察吞服的漫畫特寫格（試做，只有林小晴；圖在 WG_PANEL 區塊，tools/make_panels.py） ----------
    每下一個指令換一格，停到下一個指令為止；窗口裡的本人用原本的立繪，不換手臂。
    還沒畫的破綻（涮杯水沒喝、含藥、吐進飲料）和誘餌，照舊用手臂動畫。 */
-const PANEL=ART==='manga'?window.WG_PANEL||{}:{},PNIMG={},PR=[416,89,214,129.5];let pnK='',pnT=0;
+const PANEL=ART==='manga'?window.WG_PANEL||{}:{},PNIMG={};let pnK='',pnT=0;
 Object.keys(PANEL).forEach(lk=>{PNIMG[lk]={};Object.keys(PANEL[lk]).forEach(k=>{const im=new Image();im.onload=()=>{PNIMG[lk][k]=im};im.src='data:image/webp;base64,'+PANEL[lk][k]})});
 function panOn(c){const q=c&&PNIMG[c.lk],a=anomOn(c);return !!(q&&q.drink&&q.cup&&q.left&&q.fill&&q.talk&&(!a||a==='left')&&!c.decoy)}
 function panKey(c){const s=W.step,p=W.p;
@@ -1046,14 +1050,25 @@ function panKey(c){const s=W.step,p=W.p;
   if(s===1)return anomOn(c)==='left'&&!W.res?'left':'cup';
   if(s===2)return p<1.9?'fill':'drink';
   return 'talk'}
+/* 漫畫頁：蓋住窗口右側約七成。做過的步驟縮成左邊一欄小格（由上往下），目前這一步是右邊的大格 → 由左往右、由上往下讀，順序就是動作順序。
+   第一步還沒有舊格子，整頁一格；沒做的步驟不留空位（不提醒漏了哪一步）。只有大小格的分界是斜的。 */
+const PG=[192,200,8,432,264];   /* 紙張左緣、內容 x、y、寬、高（640×280 座標） */
+function pageOn(c){return phase==='swallow'&&!!W&&panOn(c)}
+function panCell(im,q,e){   /* q＝四個角（左上、右上、右下、左下）；圖以「填滿」裁切 */
+  const x0=Math.min(q[0][0],q[3][0]),x1=Math.max(q[1][0],q[2][0]),y0=q[0][1],y1=q[2][1],w=x1-x0,h=y1-y0,k=Math.max(w/im.width,h/im.height)*(1.06-.06*e);
+  const path=()=>{cx.beginPath();q.forEach((p,n)=>n?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath()};
+  cx.save();cx.globalAlpha=e;path();cx.clip();cx.imageSmoothingEnabled=true;cx.drawImage(im,x0+(w-im.width*k)/2,y0+(h-im.height*k)/2,im.width*k,im.height*k);cx.restore();
+  cx.save();cx.globalAlpha=e;cx.strokeStyle=OL;cx.lineWidth=3;cx.lineJoin='miter';path();cx.stroke();cx.restore()}
 function drawPanel(c,t){
-  drawDispenser(false);if(drinkOn(c)){const q=drinkPos();bobaAt(q[0],q[1],c.drink==='open')}
-  const k=panKey(c);if(!k){if(!curO)pnK='';return}
-  if(!curO&&k!==pnK){pnK=k;pnT=t}   /* 回放（curO）不動畫面上這一格的進場計時 */
-  const e=reduce||curO?1:Math.min(1,(t-pnT)/130),z=.86+.14*e,w=PR[2]*z,h=PR[3]*z,x=PR[0]+(PR[2]-w)/2,y=PR[1]+(PR[3]-h)/2;
-  cx.save();cx.globalAlpha=.4+.6*e;cx.fillStyle='rgba(20,14,10,.45)';cx.fillRect(x+4,y+4,w+3,h+3);
-  cx.fillStyle=OL;cx.fillRect(x-4,y-4,w+8,h+8);cx.fillStyle='#FFFDF8';cx.fillRect(x-2.5,y-2.5,w+5,h+5);cx.fillStyle=OL;cx.fillRect(x-1,y-1,w+2,h+2);
-  cx.imageSmoothingEnabled=true;cx.drawImage(PNIMG[c.lk][k],x,y,w,h);cx.restore();
+  const k=panKey(c);if(!curO){W.pk=W.pk||{};if(k&&!(W.step===2&&k==='drink'))W.pk[W.step]=k;if(k!==pnK){pnK=k;pnT=t}}
+  cx.fillStyle='#FFFDF8';cx.fillRect(PG[0],0,640-PG[0],280);cx.fillStyle=OL;cx.fillRect(PG[0]-3,0,3,280);
+  if(!k)return;
+  const e=reduce||curO?1:Math.min(1,(t-pnT)/130),im=PNIMG[c.lk],x=PG[1],y=PG[2],w=PG[3],H=PG[4],
+    old=curO?[]:Object.keys(W.pk).filter(n=>+n<W.step).map(n=>W.pk[n]),bh=compact()||curO?H:188;   /* 電腦版大格下方留給病人的對話 */
+  if(!old.length){panCell(im[k],[[x,y],[x+w,y],[x+w,y+bh],[x,y+bh]],e);return}
+  const sw=114,g=7,n=old.length,rh=n===1?124:n===2?(H-g)/2:(H-2*g)/3,sl=yy=>x+sw+7-14*(yy-y)/H;   /* sl：斜的分界 */
+  old.forEach((o,m)=>{const a=y+m*(rh+g),b=a+rh;panCell(im[o],[[x,a],[sl(a),a],[sl(b),b],[x,b]],1)});
+  panCell(im[k],[[sl(y)+g,y],[x+w,y],[x+w,y+bh],[sl(y+bh)+g,y+bh]],e);
 }
 function armOmit(c){if(!W||panOn(c))return '';const P=watchPlan(c);return (P.L!=='down'?'L':'')+(P.R!=='down'?'R':'')}
 /* 手搖飲放在櫃台邊時，只畫櫃台以上的部分（第 3 晚只露出杯蓋和吸管） */
@@ -1133,7 +1148,7 @@ function drawWatch(c,t){
       const band=i>=12&&i<17;cx.fillStyle=band?'#588B8B':'#FFFDF8';cx.fillRect(X+o,Y+i,w,1);cx.fillStyle=band?'#3F6C6C':'#E6E1D6';cx.fillRect(X+o+w-5,Y+i,5,1);
       if(lv&&i>=H-1-lv&&i<H-1&&!band){cx.fillStyle=liq[1];cx.fillRect(X+o,Y+i,w,1);if(i===H-1-lv){cx.fillStyle='rgba(255,253,248,.7)';cx.fillRect(X+o+2,Y+i,w-4,1)}}}
     cx.fillStyle=OL;cx.fillRect(X-2,Y-3,32,5);cx.fillRect(X+7,Y+H,14,2);cx.fillStyle='#FFFDF8';cx.fillRect(X-1,Y-2,30,3);cx.fillStyle='#E6E1D6';cx.fillRect(X+22,Y-2,7,3)};
-  if(panOn(c)){drawPanel(c,t);watchBar();return}
+  if(panOn(c)){drawPanel(c,t);return}
   if(armsOn(c.lk)){watchArms(c,t,cup);watchBar();return}
   /* 沒有手臂圖層（圖讀不到）時：杯子照同一個計畫移動，手用程式畫 */
   const P=watchPlan(c),TAP=[447,182],AT={desk:[396,190],down:[396,190],chest:[330,158],drink:[306,128],reach:TAP,low:[292,200]};
@@ -1752,7 +1767,7 @@ function playReplay(cv2,rp){
       W={step:clip[0],p:pp,ready:true,res:false,occ,rf,paused:false,opened:false,fin:false,said:{},sw:[],hd:null,let:0};
       react=an==='cheek'?'puff':null;
       drawScene(ts);
-      const op=DRINKPOS[rp.day]||DRINKPOS[0],r=an==='own'?(pp<OWN_T[1]?[320,165,32]:[op[0]+11,Math.min(op[1]+12,214),28]):an==='left'&&panOn(c)?[523,155,36]:RING[an];
+      const op=DRINKPOS[rp.day]||DRINKPOS[0],r=an==='own'?(pp<OWN_T[1]?[320,165,32]:[op[0]+11,Math.min(op[1]+12,214),28]):an==='left'&&panOn(c)?[418,160,62]:RING[an];
       if(occ&&r){g.strokeStyle='#C8553D';g.lineWidth=4;g.beginPath();g.arc(r[0],r[1],r[2]+Math.sin(ts/120)*3,0,Math.PI*2);g.stroke();g.lineWidth=2;g.strokeStyle='#FFFDF8';g.beginPath();g.arc(r[0],r[1],r[2]+5+Math.sin(ts/120)*3,0,Math.PI*2);g.stroke()}
       g.fillStyle='rgba(200,85,61,.92)';g.fillRect(500,12,128,24);g.fillStyle='#FFFDF8';g.font='15px "DotGothic16",monospace';g.textBaseline='top';g.fillText('▶ 回放',508,16);
     }finally{cx=sv.cx;mc=sv.mc;W=sv.W;phase=sv.phase;react=sv.react;level=sv.level;walkT=sv.walkT;curO=sv.curO;day=sv.day}
