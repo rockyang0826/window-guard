@@ -1,9 +1,10 @@
 # 漫畫特寫格的共用「手與物品」圖層（喝藥、喝自己的飲料、咳嗽、抓頭、打哈欠）
 # 做法：本機模型在臉上局部重畫找出自然的手勢 → 照線條描成向量 → 色塊與遮罩同時輸出（喝藥直接描已核准的 drinkh_2.png）
-# 用法：py -3.10 tools/art/layers.py vec          輸出 5 張圖層、遮罩與總覽（不需模型，平常只跑這個）
+# 用法：py -3.10 tools/art/layers.py vec          輸出喝藥、喝飲料（舊畫布 660×400，不需模型）
 #       py -3.10 tools/art/layers.py big cough shuhao   大圖檢查
-#       gen1 [cough yawn scratch]、gen2             重新生成描圖用的參考圖（要先開 ComfyUI）
-# 採用的參考圖：cough＝r1 種子 33、yawn＝r1 種子 22（denoise .82）、scratch＝r2 種子 41（denoise .6）
+#       v2   輸出新畫布 660×500 的咳嗽、抓頭、哈欠與總覽；big2 動作:病人 … 大圖檢查
+#       gen1、gen2、gen3   重新生成描圖用的參考圖（要先開 ComfyUI）
+# 採用的參考圖：咳嗽＝r1 種子 33（denoise .82）、哈欠＝r3 種子 93、抓頭＝r3 種子 71（denoise .62）；*_v 是第一版，*2 是採用的第二版
 import sys, pathlib, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -94,9 +95,9 @@ def crv(pts, n=14):
 
 class Vec:
     """顏色圖與標籤圖一起畫；tf 把描圖座標換成 1216×736 畫布座標"""
-    def __init__(s, tf=lambda x, y: (x, y), k=1.):
-        s.tf, s.k = tf, k
-        s.c = Image.new('RGBA', (W * SS, H * SS), INK + (0,)); s.l = Image.new('RGB', s.c.size, 0)
+    def __init__(s, tf=lambda x, y: (x, y), k=1., h=H):
+        s.tf, s.k, s.h = tf, k, h                                   # k＝線條加粗倍率、h＝畫布高
+        s.c = Image.new('RGBA', (W * SS, h * SS), INK + (0,)); s.l = Image.new('RGB', s.c.size, 0)
     def t(s, pts): return [tuple(v * SS for v in s.tf(*p)) for p in pts]
     def fill(s, pts, col, lab, clip=None):
         """clip：只畫在這個標籤的範圍內（陰影不會超出皮膚或袖子）"""
@@ -114,15 +115,17 @@ class Vec:
                 x, y = a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n; u = (l0 + (l1 - l0) * j / n) / T; q = 1.
                 if taper[0]: q = min(q, .25 + .75 * u / taper[0])
                 if taper[1]: q = min(q, .25 + .75 * (1 - u) / taper[1])
-                r = w * SS / 2 * q; d.ellipse([x - r, y - r, x + r, y + r], fill=col + (255,)); e.ellipse([x - r, y - r, x + r, y + r], fill=K0 if col == INK else R)   # 淡色的皮膚紋路算皮膚，才會跟著換色
-    def done(s, size=(W, H)):
+                r = w * s.k * SS / 2 * q; d.ellipse([x - r, y - r, x + r, y + r], fill=col + (255,)); e.ellipse([x - r, y - r, x + r, y + r], fill=R if col in ((120, 84, 72), (196, 158, 146), (150, 116, 106)) else K0)   # 淡色的皮膚紋路算皮膚，才會跟著換色
+    def done(s, size=None):
+        size = size or (W, s.h)
         a = np.array(s.c).astype(float); al = a[..., 3:] / 255
-        pm = Image.fromarray(np.dstack([a[..., :3] * al, a[..., 3]]).astype(np.uint8), 'RGBA').resize(size, Image.BOX if size == (W, H) else Image.LANCZOS)
+        pm = Image.fromarray(np.dstack([a[..., :3] * al, a[..., 3]]).astype(np.uint8), 'RGBA').resize(size, Image.BOX if size == (W, s.h) else Image.LANCZOS)
         p = np.array(pm).astype(float); q = np.maximum(p[..., 3:], 1) / 255
         c = np.where(p[..., 3:] > 0, np.clip(p[..., :3] / q, 0, 255), 0)
         return Image.fromarray(np.dstack([c, p[..., 3]]).astype(np.uint8), 'RGBA'), s.l.resize(size, Image.BOX)
 
 # ---- 握杯的手：描自 drinkh_2.png（座標＝(原圖 − (360,340)) × 3）----
+GRIP = 1.4      # 手與袖子的線條加粗倍率（接近臉的輪廓線）
 D_IDX_T = crv([(262, 372), (272, 344), (302, 328), (390, 314), (500, 291), (600, 291), (690, 297), (770, 320), (920, 352), (1020, 370), (1085, 428), (1145, 510)])
 D_BACK = crv([(1145, 510), (1156, 580), (1148, 670), (1112, 795), (1060, 900), (1005, 980), (955, 1006)])
 D_PNK_B = crv([(955, 1006), (885, 982), (790, 960), (700, 947), (500, 920), (375, 888), (308, 852), (282, 826), (280, 800), (312, 774)])
@@ -177,11 +180,13 @@ def drink_v():
     x0, y0, x1, y1, q = 30, 55, 836, 142, 30
     rim = [(cx + q * math.cos(t), cy + q * math.sin(t)) for cx, cy, t0 in ((x1 - q, y0 + q, -90), (x1 - q, y1 - q, 0), (x0 + q, y1 - q, 90), (x0 + q, y0 + q, 180)) for t in np.radians(np.linspace(t0, t0 + 90, 12))]
     v.fill(rim, WHITE, Bl); v.ink(rim + rim[:1], 5.5)
-    hand_grip(v); return v
+    v.k = GRIP; hand_grip(v); return v
 
-def cough_v():
+def cough_v(v=None, thumb=False):
     """描自 r1_cough_i33.png（局部重畫 denoise .82、種子 33），拿掉多出來的拇指尖、整理手腕的皺褶"""
-    v = Vec(lambda x, y: (x + 14, y))
+    v = v or Vec(lambda x, y: (x + 14, y))
+    if thumb:       # 虎口朝嘴：拇指收在食指後面，只露出一截指節
+        t = crv([(474, 350), (490, 329), (522, 319), (566, 317), (604, 324), (626, 342)]); v.fill(t + [(620, 380), (480, 380)], SKIN, R); v.fill(crv([(500, 336), (550, 330), (600, 334), (622, 344)]) + [(600, 360), (500, 360)], SKIN2, R, R); v.ink(t, 5)
     # 手：四指彎進掌心，看到的是手背與指節
     top = crv([(262, 498), (335, 436), (402, 378), (424, 350), (442, 339), (470, 343), (530, 337), (600, 335), (636, 340), (655, 356), (666, 392), (671, 424), (666, 446)])
     r1 = crv([(666, 446), (675, 464), (668, 492), (654, 512), (638, 522)]); r2 = crv([(638, 522), (634, 544), (612, 572), (588, 588), (562, 594)])
@@ -232,7 +237,7 @@ def own_v():
     v.ink(side(0, y0, y1), 5.5)
     rim = ell(y0, rx0 + 6, ry + 4, 0, 360, 90); v.fill(rim, (246, 241, 232), Bl); v.ink(rim, 5.5)
     v.fill(ell(y0 + 1, rx0 - 8, ry - 6, 0, 360, 90), (150, 98, 60), Bl); v.fill(ell(y0 + 5, rx0 - 22, ry - 11, 0, 360, 90), (190, 138, 94), Bl); v.ink(ell(y0 + 1, rx0 - 8, ry - 6, 0, 360, 90), 2.6)
-    v.tf = lambda x, y: (1216 - (464 + x / 3), 350 + y / 3); hand_grip(v); return v
+    v.tf = lambda x, y: (1216 - (464 + x / 3), 350 + y / 3); v.k = GRIP; hand_grip(v); return v
 
 def nailr(v, cx, cy, ln, wd, ang):
     """斜的指甲：中心、長、寬、指尖方向（度，0＝向右、負＝向上）"""
@@ -373,7 +378,7 @@ def tall(k, exp=None):
         if g.size == TSAVE: f = g.convert('RGB').resize((W, TH), Image.LANCZOS)      # 臉部組已換成新畫布
         else: f.paste(g.convert('RGB').resize((W, H), Image.LANCZOS), (0, DY))
     return f
-EXP = dict(cough='done', scratch='glance', yawn='yawn')
+EXP = dict(cough='yawn', scratch='glance', yawn='yawn')
 def sk3(n):
     f = tall('shuhao', dict(cough='yawn', yawn='yawn').get(n)); d = ImageDraw.Draw(f)
     if n == 'cough':
@@ -395,13 +400,105 @@ def gen3(n, seeds=(71, 82, 93), dn=.62):
         f = B / f'r3_{n}_{sd}.png'; mm.sample(i, f'{STY}, 1boy, short black hair, pale skin, plain teal sweater, long sleeves, {P3[n][0]}', f'{NEG}, cup, two hands, thin fingers, slender fingers', sd, dn, m).save(f); fs.append(f)
     sheet(fs, B / f'r3_{n}_sheet.png', (760, 575), 2); print('完成 r3', n, flush=True)
 
+BOLD = 1.3
+LINE = (255, 246, 226)
+def burst(v, *qs, w=11):
+    """漫畫動作線：米白色加深色邊，在牆面、頭髮、鬍子上都看得到；不進遮罩"""
+    k, v.k = v.k, 1
+    for q in qs: v.ink(crv(q), w + 9, (.15, .75))
+    for q in qs: v.ink(crv(q), w, (.15, .75), LINE)
+    v.k = k
+def cough2():
+    v = cough_v(Vec(lambda x, y: ((x + 14) * 1.14 - 2, y * 1.14 + 136), BOLD, TH)); v.tf = lambda x, y: (x, y)
+    burst(v, [(1000, 556), (1052, 526), (1100, 492)], [(1016, 622), (1074, 618), (1140, 608)], [(1000, 686), (1048, 706), (1098, 722)], w=14)     # 咳嗽線：在臉的右側背景上
+    return v
+YX, YY, YB = 6, -16, 1.8      # 位置、線條加粗倍率
+def yawn2():
+    """描自 r3_yawn_93.png（種子 93、denoise .62）：四指併攏、短而圓，斜斜遮住嘴的左下半"""
+    v = Vec(lambda x, y: (x + YX, y + YY), YB, TH); sh = lambda p, q: v.fill(crv(p) + crv(q)[::-1], SKIN2, R, R)
+    sl = crv([(-60, 985), (40, 940), (110, 914), (180, 866), (222, 826), (262, 780), (296, 757), (335, 760), (400, 850), (438, 888), (449, 912), (446, 960)])
+    v.fill(sl + [(446, 1100), (-60, 1100)], SLV, Gn); v.fill(crv([(436, 890), (400, 912), (330, 930), (300, 980)]) + [(470, 1000), (470, 900)], SLV2, Gn, Gn); v.fill(crv([(178, 872), (190, 890), (170, 920), (120, 960)]) + [(60, 960), (110, 918)], SLV2, Gn, Gn)
+    v.ink(sl, 5)
+    for q in ([(296, 776), (262, 792), (226, 834), (192, 874), (176, 900)], [(300, 826), (276, 842), (244, 880), (214, 918)], [(312, 868), (292, 886), (268, 914), (258, 930)]): v.ink(crv(q), 3.4, (.25, .3))
+    th = crv([(384, 716), (399, 686), (407, 655), (412, 633), (422, 621), (435, 620), (447, 629), (452, 645)]); v.fill(th + [(440, 720)], SKIN, R); sh([(440, 632), (430, 665), (405, 700)], [(456, 640), (446, 680), (412, 712)]); v.ink(th, 4.6)
+    top = crv([(303, 787), (340, 757), (386, 713), (402, 700), (421, 674), (438, 648), (452, 635), (490, 602), (522, 574), (543, 556), (559, 549), (573, 554), (582, 567), (578, 583)])
+    mid = crv([(578, 583), (589, 575), (603, 576), (616, 586), (621, 601), (616, 615)]); rin = crv([(616, 615), (628, 613), (640, 622), (645, 640), (641, 657), (633, 671)])
+    pin = crv([(633, 671), (639, 688), (633, 711), (616, 735), (600, 751), (562, 789), (540, 807), (502, 829), (478, 846), (455, 870), (424, 898), (400, 914)])
+    bk = crv([(400, 914), (360, 901), (332, 882), (313, 858), (305, 828), (302, 806), (303, 787)])
+    v.fill(top + mid + rin + pin + bk, SKIN, R)
+    sh([(628, 700), (604, 728), (555, 775), (500, 812), (466, 838), (430, 872), (396, 896)], [(642, 704), (606, 750), (560, 796), (500, 836), (470, 860), (430, 900), (396, 920)])
+    sh([(576, 572), (545, 600), (508, 632), (470, 662), (446, 692), (428, 700)], [(582, 583), (547, 614), (511, 646), (476, 675), (454, 701), (430, 711)])
+    sh([(616, 603), (588, 630), (550, 662), (515, 692), (486, 718), (460, 727)], [(622, 614), (592, 643), (554, 675), (521, 704), (491, 731), (464, 738)])
+    sh([(611, 664), (578, 694), (548, 723), (512, 746), (484, 753)], [(614, 670), (582, 707), (552, 738), (516, 762), (488, 767)])
+    sh([(392, 733), (400, 722), (417, 719)], [(392, 733), (406, 729), (417, 719)]); sh([(422, 774), (430, 762), (443, 758)], [(422, 774), (434, 769), (443, 758)])
+    nailr(v, 558, 570, 28, 22, -44); nailr(v, 598, 596, 28, 22, -46); nailr(v, 623, 635, 27, 21, -50); nailr(v, 617, 688, 26, 20, -52)
+    for q in ([(505, 598), (513, 606), (516, 616)], [(536, 634), (543, 641), (546, 651)], [(565, 676), (572, 684), (574, 692)], [(566, 734), (573, 741), (574, 750)]): v.ink(crv(q), 2.6, (.5, .5), (196, 158, 146))
+    v.ink(top, 4.8); v.ink(mid, 4.6); v.ink(rin, 4.6); v.ink(pin, 4.8); v.ink(bk, 4.8)
+    v.ink(crv([(430, 709), (453, 698), (475, 672), (510, 643), (545, 612), (578, 583)]), 3.8, (.2, 0)); v.ink(crv([(466, 736), (490, 728), (520, 701), (553, 672), (590, 640), (616, 615)]), 3.8, (.2, 0))
+    v.ink(crv([(490, 764), (515, 759), (550, 736), (581, 705), (598, 682), (611, 669), (622, 666), (633, 671)]), 3.8, (.2, 0))
+    return v
+def scratch2():
+    """描自 r3_scratch_71.png（種子 71、denoise .62）；第三輪：手移到頭的側上方，四指彎曲、指腹貼著頭（完整輪廓、不透明），手臂有手肘（彎角在畫面左緣）並接到左下的肩膀"""
+    U = W / 660; v = Vec(None, 1.6, TH); sh = lambda p, q: v.fill(crv(p) + crv(q)[::-1], SKIN2, R, R)
+    hand = lambda x, y: ((114 + .345 * (x - 250)) * U, (22 + .345 * (y - 100)) * U); arm = lambda x, y: (x * U, y * U)
+    v.tf = hand
+    a = crv([(-84, 470), (-76, 410), (-50, 356), (0, 306), (34, 262), (52, 225), (66, 160), (84, 92), (104, 62), (140, 47), (186, 42), (232, 50), (262, 72), (272, 98)])
+    b = crv([(272, 98), (300, 86), (330, 92), (350, 112), (354, 136), (346, 152)]); c = crv([(346, 152), (370, 150), (390, 164), (396, 186), (390, 200)])
+    d = crv([(390, 200), (412, 200), (430, 214), (436, 238), (428, 258), (408, 264), (390, 254), (366, 244), (334, 240), (314, 262), (290, 290), (250, 318), (228, 338), (196, 402), (166, 468), (134, 528)])
+    v.fill(a + b + c + d + [(100, 560), (-60, 560)], SKIN, R)
+    sh([(428, 240), (412, 252), (392, 240), (340, 224), (306, 250), (262, 296), (216, 328), (184, 392), (150, 450), (118, 500)], [(438, 246), (412, 268), (386, 256), (336, 242), (318, 266), (254, 322), (230, 344), (198, 408), (168, 474), (130, 535)])
+    sh([(268, 90), (238, 82), (208, 90), (170, 140), (124, 206), (92, 226)], [(272, 100), (240, 92), (218, 98), (180, 152), (134, 216), (96, 238)]); sh([(338, 132), (304, 118), (272, 124), (236, 148), (172, 214), (130, 246)], [(344, 142), (308, 130), (276, 134), (242, 158), (182, 224), (134, 256)])
+    sh([(376, 172), (346, 160), (314, 168), (286, 196), (240, 244), (200, 262)], [(382, 182), (350, 170), (320, 178), (294, 206), (248, 254), (204, 272)])
+    for q in ([(74, 292), (80, 280), (96, 272)], [(134, 314), (142, 302), (158, 296)]): sh(q, [q[0], (q[1][0] + 8, q[1][1] + 8), q[2]])
+    v.ink(a, 5); v.ink(b, 4.8); v.ink(c, 4.8); v.ink(d, 5)
+    v.ink(crv([(78, 248), (104, 236), (128, 214), (176, 146), (212, 92), (240, 84), (272, 98)]), 4, (.2, 0)); v.ink(crv([(116, 264), (140, 250), (176, 218), (238, 152), (274, 126), (306, 124), (330, 134), (346, 152)]), 4, (.2, 0))
+    v.ink(crv([(182, 276), (212, 266), (244, 248), (290, 200), (318, 174), (350, 172), (374, 182), (390, 200)]), 4, (.2, 0))
+    v.ink(crv([(418, 218), (424, 232), (420, 246)]), 3, (.4, .4), (120, 84, 72))      # 小指指甲只露一條邊
+    # 手臂：袖口 → 前臂往左下 → 手肘彎在畫面左緣 → 上臂往右下接到肩膀
+    v.tf = arm
+    body = crv([(-60, 140), (-10, 148), (32, 168), (64, 198), (80, 222), (84, 246), (81, 268), (74, 288)]) + crv([(74, 288), (75, 312), (77, 340), (78, 370), (88, 402), (114, 440), (144, 474), (172, 512)])
+    low = crv([(-12, 392), (0, 424), (10, 464), (16, 520)])
+    v.fill(body + low[::-1] + [(-60, 300)], SLV, Gn)
+    v.fill(crv([(62, 206), (68, 236), (62, 264), (50, 286)]) + [(74, 288), (100, 260), (90, 200)], SLV2, Gn, Gn)                      # 前臂下側
+    v.fill(crv([(-20, 372), (8, 398), (30, 440), (56, 480), (76, 520)]) + [(0, 530), (-30, 420)], SLV2, Gn, Gn)                      # 上臂下側
+    v.fill(crv([(74, 288), (52, 288), (24, 280)]) + crv([(24, 280), (50, 300), (76, 304)]), SLV2, Gn, Gn)                           # 肘彎的陰影
+    v.ink(body, 5); v.ink(low, 5)
+    for q in ([(74, 288), (52, 287), (20, 278)], [(77, 312), (60, 318), (44, 330)], [(98, 414), (86, 422), (76, 438)]): v.ink(crv(q), 3.8, (0, .8))
+    cuff = crv([(-60, 124), (0, 130), (34, 135), (54, 142), (72, 156), (85, 176), (87, 190), (80, 206), (68, 219)]) + crv([(68, 219), (54, 199), (32, 181), (2, 167), (-60, 158)])
+    v.fill(cuff, SLV, Gn); v.fill(crv([(74, 161), (74, 181), (60, 203)]) + [(70, 223), (94, 197), (86, 167)], SLV2, Gn, Gn); v.ink(cuff, 5)
+    for q in ([(6, 137), (0, 150), (-6, 160)], [(30, 141), (23, 155), (15, 167)], [(51, 148), (44, 163), (36, 177)], [(69, 162), (63, 177), (54, 192)]): v.ink(crv(q), 3.4, (.2, .2))
+    burst(v, [(31, 88), (26, 62), (32, 34)], [(13, 96), (5, 62), (13, 26)], w=8)
+    return v
+V2 = dict(cough=cough2, scratch=scratch2, yawn=yawn2); VEC.update(V2)
+import json
+KS = ['zhihao', 'zhiwei', 'jiahao', 'wenbin', 'boyu', 'yawen', 'xiaoqing', 'yating', 'junhong', 'shuhao', 'zonghan']
+def newface(k, n):
+    """和遊戲一樣：done 當底，依動作貼上表情小塊"""
+    f = Image.open(HERE / 'faces' / f'{k}_done.png').convert('RGB'); bx = json.loads((HERE / 'faces' / 'boxes.json').read_text(encoding='utf-8'))[k]
+    for e in dict(cough=['shut'], yawn=['shut', 'yawn'], scratch=['glance']).get(n, []):
+        x, y, w, h = bx[e]; f.paste(Image.open(HERE / 'faces' / f'{k}_{e}.png').convert('RGB').crop((x, y, x + w, y + h)), (x, y))
+    return f
+def mode(im, box):
+    a = np.array(im.crop(box)).reshape(-1, 3); q, c = np.unique(a // 8, axis=0, return_counts=True); return tuple(int(x) for x in np.median(a[(a // 8 == q[c.argmax()]).all(1)], 0))
+def look(k):
+    f = newface(k, ''); sk = dict(jiahao=(166, 185, 126), wenbin=(246, 223, 203)).get(k) or mode(f, (285, 262, 375, 292))
+    return sk, mode(f, (90, 478, 190, 500))
+def put2(n, k):
+    f = newface(k, n).convert('RGBA'); im = recolor(Image.open(OUT / f'{n}.png'), Image.open(OUT / f'{n}_mask.png'), *look(k)); f.alpha_composite(im, (0, 500 - im.height)); return f.convert('RGB')
+def out2(ns=None):
+    for n in ns or V2: im, m = VEC[n]().done(SAVE if n in ('drink', 'own') else TSAVE); im.save(OUT / f'{n}.png'); m.save(OUT / f'{n}_mask.png')
+def over2():
+    ims = [put2(n, k) for n in ('scratch', 'yawn', 'cough', 'drink', 'own') for k in KS]
+    sheet(ims, B / 'overview.png', (330, 250), 11); sheet(ims, B / 'small200.png', (200, 152), 11)
+
 if __name__ == '__main__':
     cmd, a = sys.argv[1], sys.argv[2:]
     if cmd == 'gen1':
         for n in a or list(G): gen1(n)
     if cmd == 'vec':
-        for n in a or list(VEC): out(n)
-        overview()
+        for n in a or ('drink', 'own'): out(n)
+    if cmd == 'v2': out2(a); over2()
+    if cmd == 'big2': sheet([put2(n, k) for n, k in (x.split(':') for x in a)], B / 'z.png', (900, 682), 2)
     if cmd == 'big':        # 大圖檢查：名稱 病人
         v = VEC[a[0]](); im, m = v.done(); f = (mouth(face(a[1]), 0) if a[0] == 'yawn' else face(a[1])).convert('RGBA'); f.alpha_composite(recolor(im, m, *WHO[a[1]])); f.convert('RGB').save(B / 'z.png')
     if cmd == 'grid':       # 描圖用：檔名 x0 y0 x1 y1

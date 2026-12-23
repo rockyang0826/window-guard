@@ -13,6 +13,7 @@
   先開 ComfyUI，`python tools/make_manga.py 角色…`（`--missing` 只補沒有的、`--arms` 補手臂、`--embed` 寫回 `index.html`）。個別角色的提示詞修正在 `FIX`、隨機種子在 `SEED`。
   結果在 `tools/manga/`（立繪、表情、身體層、臉部座標）與 `tools/manga_arms/`，要保留；重新嵌入不必再跑模型。
   新角色先加在 `LOOK`，再跑 `tools/make_portraits.py`（舊的像素版，`make_manga` 用它當底稿與臉部座標），然後跑 `make_manga`。冒用者（`fake`）和本人（`yating`）必須一眼分得出來。
+- `tools/art/`、`tools/embed_art.py`：窗口背景、飲水機、紙杯，以及漫畫版（`?art=manga`）的臉、動作、場景。生成程式和成品都要保留；`py -3.10 tools/embed_art.py` 寫回 `index.html`（不必再跑模型）。細節在 `HANDOFF.md`。
 - `tools/make_portraits.py`、`tools/portraits/`：舊的像素風立繪與其工具，現在當 `make_manga.py` 的底稿，要保留。
 - `tools/make_body.py`、`tools/make_arms.py`、`tools/bodies/`、`tools/arms/`：舊的 1 倍身體層與手臂（已由 `make_manga.py` 取代，留作參考）；`tools/make_hands.py` 是共用工具函式。
   檢查用 `tools/watch_frames.py --overview`、`tools/watch_compare.py`。
