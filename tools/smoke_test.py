@@ -6,11 +6,11 @@
 #       python tools/smoke_test.py lazy       （偷懶玩家：不核對、亂選，確認稽核單和「隔天早上」會出現）
 #       python tools/smoke_test.py scenario   （觀察吞服的指定情境：抓到、處理、通報、藥物流出、不必要的張口）
 # 截圖存到 tools/shots/；有 JavaScript 錯誤時會列出並以非零代碼結束。
-import sys, pathlib, random, re, json
+import os, sys, pathlib, random, re, json
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'index.html').as_uri() + '#debug'          # #debug 才會開放 window.__wg() 狀態查詢
+URL = (ROOT / 'index.html').as_uri() + (f"?art={os.environ['WG_ART']}" if os.environ.get('WG_ART') else '') + '#debug'          # #debug 才會開放 window.__wg() 狀態查詢      # WG_ART=manga／classic：測比較用的網址
 SHOTS = pathlib.Path(__file__).resolve().parent / 'shots'
 SHOTS.mkdir(exist_ok=True)
 fail = []

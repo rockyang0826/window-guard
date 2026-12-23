@@ -8,7 +8,8 @@
 115/12/23（分支 `claude/manga-panels`，**試做，未上線**）：觀察吞服改漫畫特寫格，只有林小晴有（`drink`、`cup`、`left`、`fill`、`talk` 5 格）。
 - 每下一個指令換一格，停到下一個指令；立繪不換手臂。程式：`panOn`、`panKey`、`drawPanel`；圖在 `WG_PANEL` 區塊，由 `tools/make_panels.py`（gen → hand → pick → embed）產生，原圖在 `tools/panels/`。採用 `drink:drinkh_2 cup:cuph_2 fill:fillh_1 talk:talk_1`。
 - `left` 是同一張 `cup` 加一灘藥，構圖完全一樣。涮杯水沒喝、含藥、吐進飲料、誘餌還沒畫格子，照舊用手臂動畫。
-- `WG_TRIAL`：試做期間林小晴第 2 晚固定「杯裡剩藥」、第 3 晚固定正常。**擴大到其他病人或上線前要拿掉**，否則重玩會背答案。
+- **比較用網址**（`ART`）：`?art=manga` 漫畫版、`?art=classic` 原版；兩個連結的病人安排規則一樣（林小晴第 2 晚固定杯裡剩藥、第 3 晚正常，`WG_TRIAL`），成績碼註明「畫面 漫畫版／原版」。沒加參數＝正式版，原本的動畫、不固定病人。測試：`WG_ART=manga py -3.10 tools/smoke_test.py desktop`。
+- 比較結束選一版留下，拿掉 `ART`、`WG_TRIAL`。
 - 使用者意見：飲水機和杯子不好看（底稿太幾何）。待決定：用「加水」那格比較本機重畫與 Google Nano Banana。
 - 電腦預設的 Python 3.12 沒有套件，測試與繪圖工具用 `py -3.10` 執行。
 115/12/16（分支 `claude/stop-early`）：不給藥時發現一個問題就可以停（照片、姓名每位都要，再加上有問題的那一欄）；每位病人最多一個問題。

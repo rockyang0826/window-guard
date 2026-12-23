@@ -824,7 +824,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const pick1=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- 每晚病例：隨機順序與錯誤位置 ---------- */
-const WG_TRIAL=c=>c.lk==='xiaoqing'&&!!(window.WG_PANEL||{}).xiaoqing&&c.ans==='give';
+/* 畫面比較用的網址：?art=manga 漫畫格、?art=classic 原本的動畫；兩個連結的病人安排規則一樣，成績碼會註明版本。沒加參數＝正式版（原本的動畫、不固定病人） */
+const ART=(/[?&]art=(manga|classic)\b/.exec(location.search)||[])[1]||'';
+const WG_TRIAL=c=>!!ART&&c.lk==='xiaoqing'&&c.ans==='give';
 function buildDay(d){
   const list=clone(DAYS[d].cases.map(x=>Array.isArray(x)?pick1(x):x));
   for(const c of list){
@@ -1036,7 +1038,7 @@ function watchPlan(c){
 /* ---------- 觀察吞服的漫畫特寫格（試做，只有林小晴；圖在 WG_PANEL 區塊，tools/make_panels.py） ----------
    每下一個指令換一格，停到下一個指令為止；窗口裡的本人用原本的立繪，不換手臂。
    還沒畫的破綻（涮杯水沒喝、含藥、吐進飲料）和誘餌，照舊用手臂動畫。 */
-const PANEL=window.WG_PANEL||{},PNIMG={},PR=[416,89,214,129.5];let pnK='',pnT=0;
+const PANEL=ART==='manga'?window.WG_PANEL||{}:{},PNIMG={},PR=[416,89,214,129.5];let pnK='',pnT=0;
 Object.keys(PANEL).forEach(lk=>{PNIMG[lk]={};Object.keys(PANEL[lk]).forEach(k=>{const im=new Image();im.onload=()=>{PNIMG[lk][k]=im};im.src='data:image/webp;base64,'+PANEL[lk][k]})});
 function panOn(c){const q=c&&PNIMG[c.lk],a=anomOn(c);return !!(q&&q.drink&&q.cup&&q.left&&q.fill&&q.talk&&(!a||a==='left')&&!c.decoy)}
 function panKey(c){const s=W.step,p=W.p;
@@ -1845,7 +1847,7 @@ function final(auditOk){
   const wyN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.badWhy).length:0),0);
   const syN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.sayBad).length:0),0);
   const dsN=dayStats.reduce((n,s)=>n+(s?s.rows.filter(r=>r.doseBad).length:0),0);
-  const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜理由錯 ${wyN}｜說明不當 ${syN}｜劑量錯 ${dsN}｜藥物流出 ${missed}｜未通報 ${repN}｜誤喊停 ${fs}｜不必要的張口 ${opN}｜盤點 ${auditOk?'對':'錯'}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
+  const code=`窗口守門人｜${score}/${max}（${pct}%）｜稱號 ${title}｜客訴 ${cp}｜規則錯誤 ${Object.keys(rc).sort().map(k=>k+'×'+rc[k]).join('、')||'無'}｜流程漏核 ${pmN}｜理由錯 ${wyN}｜說明不當 ${syN}｜劑量錯 ${dsN}｜藥物流出 ${missed}｜未通報 ${repN}｜誤喊停 ${fs}｜不必要的張口 ${opN}｜盤點 ${auditOk?'對':'錯'}${ART?`｜畫面 ${ART==='manga'?'漫畫版':'原版'}`:''}｜嘗試 ${tries.map((n,i)=>`第${i+1}晚×${n}`).join('・')}`;
   const TQ={R1:'照片和本人看起來不太像時，你會怎麼開口確認，才不會讓病人覺得被冒犯？',R2:'證件和系統資料不一致時，誰負責查明？查明前你會怎麼跟病人說？',R3:'處方過期但病人說「醫師明天才在」，你會怎麼安排，讓他今天不至於斷藥？',R4:'系統顯示已服藥，病人卻堅持沒喝過，你會怎麼處理？',R5:'聞到酒味但病人否認喝酒，你會用什麼客觀依據說服他暫緩？',R6:'病人看起來很睏，可能是哪些原因？為什麼要先暫緩、請護理師評估並通報醫師？',R7:'連續幾天沒來服藥，為什麼不能直接照原劑量給？',R11:'病人要求加量或減量時，你會怎麼回應？哪些可以當場照做，哪些要請醫師評估？',R8:'你漏看的那個動作，在真實窗口還可能長什麼樣子？要站在哪裡、看哪裡才不會漏？'};
   const shocked=dayStats.some(s=>s&&s.shock);
   const qs=[top&&TQ[top],missed&&'有藥物流出的那一位：你在哪一步本來能發現？那一步要看哪裡？',repN&&'發現異常、也當場處理好了，為什麼還要通報？通報之後團隊會做什麼？',shocked&&'病人只說「昨晚沒睡好」、看起來只是有點累時，你會怎麼問，才問得出他吃了什麼藥？','病人說「我很急，昨天別間給過了」，你會怎麼回？','監督服藥是為了安全，不是懲罰。站在窗口時，你會怎麼做，讓病人覺得被尊重？','病人越罵越兇時，你有沒有想跳過某個步驟？哪些步驟絕對不能省？','「暫緩」和「拒絕」的差別是什麼？要怎麼說明，才能降低衝突？'].filter(Boolean);
