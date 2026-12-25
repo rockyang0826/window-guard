@@ -1,0 +1,171 @@
+{
+ "G1": [
+  "daming",
+  "jiaming",
+  "jianguo"
+ ],
+ "G2": [
+  "guanting",
+  "junjie",
+  "mingzhe"
+ ],
+ "G3": [
+  "shijie",
+  "yongfu",
+  "zhiyuan"
+ ],
+ "G4": [
+  "fake",
+  "xinyi",
+  "peishan"
+ ],
+ "G5": [
+  "huiru",
+  "yijun",
+  "meihui"
+ ],
+ "G6": [
+  "meihua",
+  "meiling",
+  "yaqi"
+ ],
+ "G7": [
+  "wanting",
+  "xiulan",
+  "yizhen"
+ ],
+ "_ports": {
+  "P1": [
+   [
+    "boyu",
+    "jiahao",
+    "junhong"
+   ],
+   [
+    "puff",
+    "puff",
+    "puff"
+   ]
+  ],
+  "P2": [
+   [
+    "shuhao",
+    "wenbin",
+    "zhihao"
+   ],
+   [
+    "puff",
+    "puff",
+    "puff"
+   ]
+  ],
+  "P3": [
+   [
+    "zhiwei",
+    "zonghan",
+    "yawen"
+   ],
+   [
+    "puff",
+    "puff",
+    "puff"
+   ]
+  ],
+  "PG1": [
+   [
+    "daming",
+    "jiaming",
+    "jianguo"
+   ],
+   [
+    "drunk",
+    "drunk",
+    "drunk"
+   ],
+   1.17
+  ],
+  "PG2": [
+   [
+    "guanting",
+    "junjie",
+    "mingzhe"
+   ],
+   [
+    "drunk",
+    "drunk",
+    "drunk"
+   ],
+   1.06
+  ],
+  "P4": [
+   [
+    "xiaoqing",
+    "yating",
+    "fake"
+   ],
+   [
+    "puff",
+    "puff",
+    null
+   ]
+  ],
+  "PA": [
+   [
+    "xinyi",
+    "peishan",
+    "huiru"
+   ],
+   [
+    "sleepy",
+    "sleepy",
+    "sleepy"
+   ]
+  ],
+  "PB": [
+   [
+    "yijun",
+    "meihui",
+    "meihua"
+   ],
+   [
+    "sleepy",
+    "sleepy",
+    "sleepy"
+   ]
+  ],
+  "PC": [
+   [
+    "meiling",
+    "yaqi",
+    "wanting"
+   ],
+   [
+    "sleepy",
+    "sleepy",
+    "sleepy"
+   ]
+  ],
+  "PD": [
+   [
+    "xiulan",
+    "yizhen",
+    "shijie"
+   ],
+   [
+    "sleepy",
+    "sleepy",
+    "sleepy"
+   ]
+  ],
+  "PE": [
+   [
+    "yongfu",
+    "zhiyuan"
+   ],
+   [
+    "sleepy",
+    "sleepy"
+   ]
+  ]
+ }
+}

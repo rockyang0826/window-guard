@@ -6,14 +6,15 @@
 ## 檔案
 - `index.html`：遊戲本體。HTML、CSS、JavaScript、嵌入的音效全在這一個檔案裡，**維持單檔**，不要拆成多個檔案，也不要加建置流程。
 - `tools/smoke_test.py`：自動試玩測試。每次改完都要跑。`python tools/smoke_test.py lazy` 是偷懶玩家（不核對、亂選），確認稽核單和「隔天早上」會出現，動到判分時跑。
+- `tools/load_test.py`：載入測試，`speed`（三種網速）、`slow`（圖還沒到就給藥）、`cut`（下載中斷）、`noavif`（舊瀏覽器）。動到圖片、載入順序時四種都要跑。
 - `HANDOFF.md`：移交清單（現況、程式地圖、待辦、待確認事項）。
 - `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、欸、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。**動音效前先讀 `HANDOFF.md` 的「聲音設計方向」**。
-- `tools/make_manga.py`：**目前的立繪工具**（日式賽璐璐風，2 倍解析度 320×384）。用本機 ComfyUI（StabilityMatrix，waiIllustrious SDXL＋BiRefNet 去背＋ControlNet Union SDXL）
+- `tools/make_manga.py`：**舊動畫版的立繪工具，已停用、留作備份**（不要再跑 `--embed`，遊戲裡已沒有它的區塊；要還原舊版用 git 標記「動畫版-最後版」）（日式賽璐璐風，2 倍解析度 320×384）。用本機 ComfyUI（StabilityMatrix，waiIllustrious SDXL＋BiRefNet 去背＋ControlNet Union SDXL）
   以舊肖像當起點重畫、臉部放大重畫、去背後解色溢並加深色描邊；同時產生線索表情小圖（想睡、酒醉、含藥鼓頰，只做 `need()` 列出會用到的）、身體層和共用手臂姿勢。
   先開 ComfyUI，`python tools/make_manga.py 角色…`（`--missing` 只補沒有的、`--arms` 補手臂、`--embed` 寫回 `index.html`）。個別角色的提示詞修正在 `FIX`、隨機種子在 `SEED`。
   結果在 `tools/manga/`（立繪、表情、身體層、臉部座標）與 `tools/manga_arms/`，要保留；重新嵌入不必再跑模型。
   新角色先加在 `LOOK`，再跑 `tools/make_portraits.py`（舊的像素版，`make_manga` 用它當底稿與臉部座標），然後跑 `make_manga`。冒用者（`fake`）和本人（`yating`）必須一眼分得出來。
-- `tools/art/`、`tools/embed_art.py`：窗口背景、飲水機、紙杯，以及漫畫版（`?art=manga`）的臉、動作、場景。生成程式和成品都要保留；`py -3.10 tools/embed_art.py` 寫回 `index.html`（不必再跑模型）。細節在 `HANDOFF.md`。
+- `tools/art/`、`tools/embed_art.py`、`tools/avif.py`：**目前遊戲用的美術**（12/25 起漫畫版是唯一的正式版）：窗口背景、道具、漫畫格（`cells/`）、立繪（`ports/`）、眼睛特寫（`eyes/`），由 Banana 3 的整張圖經 `tools/art/sheets.py` 切成。生成程式和成品都要保留；`py -3.10 tools/embed_art.py` 壓成 AVIF 並依晚數分段寫回 `index.html`（不必再跑模型；**改了病例的晚數或人選也要重跑**）。服裝與年齡設定在 `tools/art/outfits.py`（外層一律素色長袖）。細節在 `HANDOFF.md`。
 - `tools/make_portraits.py`、`tools/portraits/`：舊的像素風立繪與其工具，現在當 `make_manga.py` 的底稿，要保留。
 - `tools/make_body.py`、`tools/make_arms.py`、`tools/bodies/`、`tools/arms/`：舊的 1 倍身體層與手臂（已由 `make_manga.py` 取代，留作參考）；`tools/make_hands.py` 是共用工具函式。
   檢查用 `tools/watch_frames.py --overview`、`tools/watch_compare.py`。

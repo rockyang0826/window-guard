@@ -10,7 +10,7 @@ import os, sys, pathlib, random, re, json
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'index.html').as_uri() + (f"?art={os.environ['WG_ART']}" if os.environ.get('WG_ART') else '') + '#debug'          # #debug 才會開放 window.__wg() 狀態查詢      # WG_ART=manga／classic：測比較用的網址
+URL = (ROOT / 'index.html').as_uri() + '#debug'          # #debug 才會開放 window.__wg() 狀態查詢
 SHOTS = pathlib.Path(__file__).resolve().parent / 'shots'
 SHOTS.mkdir(exist_ok=True)
 fail = []
