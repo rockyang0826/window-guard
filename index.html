@@ -172,7 +172,8 @@ canvas.rp{display:block;width:100%;max-width:520px;margin-top:6px;border:3px sol
 #acts.why .ghost{grid-column:1/-1;background:var(--paper);color:var(--ink)}
 /* 選說法：三句話直排，整句看得到 */
 #acts.say{grid-template-columns:1fr;gap:6px}#acts .ask{margin:0;font-size:15px;font-weight:700;line-height:1.3}#acts.say button{background:var(--paper);color:var(--ink);font-size:14px;line-height:1.45;text-align:left;justify-content:flex-start;align-items:flex-start;gap:6px;white-space:normal;padding:6px 10px}
-#acts.why button:nth-child(odd):nth-last-child(2){grid-column:1/-1}  /* 理由是單數個時，最後一個佔滿一列 */
+#acts.why button:nth-child(even):nth-last-child(2){grid-column:1/-1}  /* 理由是單數個時，最後一個佔滿一列（第一個子元素是標題） */
+#acts.why .ask{display:none}
 @media (max-width:900px),(max-height:520px){
 .wrap{padding:6px 6px 12px}
 header{padding:0 0 6px;gap:4px}
@@ -220,7 +221,50 @@ body.dmode .toast{top:calc(100% + 6px)}   /* 給藥機面板：提示移到面�
 .tools .pair{grid-template-columns:repeat(3,minmax(0,1fr))}
 .foot{font-size:11px;margin-top:8px}
 .err{font-size:12px}
+#acts.why .ask{display:block;grid-column:1/-1}
 }
+/* 手機直立（12/25 重排）：按鈕固定在螢幕最下方，切換頁面時不會移位；提示不蓋住選項；觀察吞服時畫面放大（TH、body.tall） */
+@media (max-width:600px) and (orientation:portrait){
+.wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:8px}
+.desk{flex:1 1 auto}.desk>.tools,.desk>.dwrap{flex-shrink:0}
+.err{margin:0}
+/* 證號、日期不斷行（斷開會比錯）；院所、跨區核准的長字（.lg，例如「核准已到期（115/11/30）」）用小一點的字分兩行，不可以被切掉 */
+.docs .row{gap:5px}.docs .row .k{flex:none}.docs .row .v{min-width:0;white-space:nowrap;text-align:right;line-height:1.1}.docs .row .v.lg{white-space:normal;font-size:13px}
+.bubble{min-height:58px}
+#hDate{font-size:14px;font-weight:700;padding:0 5px}
+.tools{position:relative;margin-top:auto;display:grid;grid-template-columns:136px minmax(0,1fr);gap:8px}
+.tools .pair{order:0;gap:4px;grid-template-columns:40px 40px 48px}.tools .pair button{min-height:54px;font-size:13px;line-height:1.25;padding:0;white-space:normal}
+.acts.doc2 button{min-height:54px;font-size:18px}
+body.swmode .tools{display:block}
+#acts.sw button,#acts.sw.swf button,#acts.dose .ghost{min-height:48px}
+#acts.why button{min-height:44px;font-size:14px}#acts .ask{font-size:15px}#acts.say button{font-size:14px;padding:7px 10px}
+/* 觀察吞服：喊停要快、放在拇指最好按的最下面；放行放中間，不會順手按到 */
+#acts.sw [data-a="open"]{order:3}#acts.sw .stop{order:4}#acts.sw .rel{order:2}#acts.sw .main,#acts.sw .rel{grid-column:1/-1}
+.toast,body.dmode .toast{top:auto;bottom:calc(100% + 6px);left:0;right:0}
+.me{left:auto;right:1.5%;max-width:37%}   /* 藥師的話放右邊（飲水機那側），不蓋住左邊的耐心條和眼睛特寫 */
+body.mgp.tall .pat{width:36%;top:7px;left:7px}
+body.mgp.tall .me{top:7px!important;left:40%;right:7px;max-width:none;font-size:14px;line-height:1.35;padding:2px 7px}
+}
+@media (max-width:600px) and (max-height:599px) and (orientation:portrait){.bubble{min-height:34px}.doc.sys .sub{display:none}.docs .row{min-height:28px;align-items:center}}
+/* 夠高的手機（iPhone 13 等）：證件和系統放同一頁，不必切換；每一欄照樣要自己點 */
+@media (max-width:600px) and (min-height:600px) and (orientation:portrait){
+.tabs{display:none}
+.dwrap{flex:1 1 auto;display:flex;flex-direction:column;max-height:380px}
+.docs{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;padding:5px}
+.docs .doc{display:flex;flex-direction:column;padding:4px 8px}
+.docs .doc.sys{flex:1 1 auto}
+.doc.idc h3,.doc.idc .row:not(.f),.doc .sub{display:none}
+.doc.idc .idtop{align-items:center}.photo{width:62px;height:75px}
+.docs .cols{flex:1 1 auto;gap:0 14px}.docs .cols>div{display:flex;flex-direction:column}
+.docs .row{align-items:center;min-height:34px;max-height:46px;flex:1 1 34px}
+.docs .doc.idc .row{min-height:37px;flex:0 0 37px}
+.coach{padding:4px 10px}
+.coach.show~.desk .docs{padding:4px;gap:4px}.coach.show~.desk .docs .row{min-height:26px;flex-basis:26px}.coach.show~.desk .doc.sys h3{display:none}.coach.show~.desk .docs .doc.idc .row{min-height:29px;flex-basis:29px}.coach.show~.desk .doc.idc .photo{width:48px;height:58px}
+}
+@media (max-width:600px) and (max-height:599px) and (orientation:portrait){#acts.why{gap:6px}#acts.why button{min-height:35px;font-size:13px}#acts.sw button,#acts.sw.swf button{min-height:44px}.coach{padding:3px 8px;font-size:13px}.coach.show~.desk .doc h3{display:none}.tools .pair button,.acts.doc2 button{min-height:48px}#hDate{font-size:12px}}
+@media (max-width:600px) and (min-height:600px) and (max-height:655px) and (orientation:portrait){.docs .row{min-height:30px;flex-basis:30px}.docs .doc.idc .row{min-height:33px;flex-basis:33px}.photo{width:55px;height:66px}}
+@media (max-width:340px) and (orientation:portrait){.docs .doc.sys .row .k{font-size:10.5px}.docs .doc.sys .row .v{font-size:13px}.docs .doc.sys .row .v.lg{font-size:11.5px}.docs .cols{gap:0 6px}}
+@media (max-width:360px) and (orientation:portrait){.tools{grid-template-columns:122px minmax(0,1fr);gap:6px}.tools .pair{gap:2px;grid-template-columns:36px 36px 46px}.tools .pair button{font-size:12px;padding:0}.acts.doc2 button{font-size:16px}}
 @media (orientation:landscape) and (max-height:520px){
 .wrap{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:0 10px;align-items:start}
 header,.err,.foot{grid-column:1/-1}
@@ -936,7 +980,7 @@ function drawEye(im){const [x,y,w,h,one]=eyeBox(),k=8,P=e=>{cx.beginPath();cx.mo
   cx.save();cx.fillStyle='rgba(20,14,12,.35)';cx.save();cx.translate(3,3);P(5);cx.fill();cx.restore();cx.fillStyle=OL;P(5);cx.fill();cx.fillStyle='#FFFDF8';P(3.5);cx.fill();cx.fillStyle=OL;P(1);cx.fill();P(0);cx.clip();
   cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';if(one){const sw=im.width*.44;cx.drawImage(im,im.width*.785-sw/2,im.height*.28,sw,im.height*.44,x,y,w,h)}else cx.drawImage(im,x,y,w,h);cx.restore()}
 function drawScene(ts){
-  const t=ts||0;bg(t);const c=cur();if(!curO)document.body.classList.toggle('mgp',pageOn(c));
+  const t=ts||0,c=cur();if(!curO)sceneSize(c);bg(t);if(!curO)document.body.classList.toggle('mgp',pageOn(c));
   if(c&&LIVE.includes(phase)){
     /* 排隊的人：前一位拖越久（back），後面的人越不耐煩；上方標出還有幾人在排 */
     const qm=back>=8?'impatient':'normal',qn=cases.length-ci-1;
@@ -1129,13 +1173,14 @@ function panCell(im,q,e,o){   /* o：這格的名稱，決定裁切時對齊哪�
   cx.save();cx.globalAlpha=e;cx.strokeStyle=OL;cx.lineWidth=3;cx.lineJoin='miter';path();cx.stroke();cx.restore()}
 function drawPanel(c,t){
   const k=panKey(c);if(!curO){W.pk=W.pk||[];if(k)panLog(k);if(k!==pnK){pnK=k;pnT=t}}
-  cx.fillStyle='#FFFDF8';cx.fillRect(PG[0],0,640-PG[0],280);cx.fillStyle=OL;cx.fillRect(PG[0]-3,0,3,280);
+  const tl=!curO&&cv.height>560,Q=tl?[0,8,78,624,TH-86]:PG;   /* tl：手機放大版，整張都是漫畫頁，最上面一條放耐心和藥師的話 */
+  cx.fillStyle='#FFFDF8';cx.fillRect(Q[0],0,640-Q[0],tl?TH:280);if(!tl){cx.fillStyle=OL;cx.fillRect(PG[0]-3,0,3,280)}
   if(!k)return;
-  const e=reduce||curO?1:Math.min(1,.45+(t-pnT)/200),x=PG[1],y=PG[2],w=PG[3],H=PG[4],
+  const e=reduce||curO?1:Math.min(1,.45+(t-pnT)/200),x=Q[1],y=Q[2],w=Q[3],H=Q[4],
     old0=curO?[]:W.pk.filter(o=>o.s<W.step),old=(old0.length>3?old0.filter(o=>o.id!=='face'):old0).map(o=>o.k),bh=compact()||curO?H:188;   /* 電腦版大格下方留給病人的對話 */
   if(!old.length&&bh<H)old.push(k==='drink'?'dose':'drink');   /* 電腦版第一步：大格如果拉滿整排會太扁、切到臉和杯子，左邊先放前一刻：喝藥時放「櫃台上的藥」，喝完後放「正在喝藥」（不能留著藥，會像沒喝完；也不能放空杯，會洩漏有沒有剩藥） */
   if(!old.length){panCell(cell(c,k),[[x,y],[x+w,y],[x+w,y+bh],[x,y+bh]],e,k);if(!curO)waitNote(x+w/2,y+bh/2);return}
-  const sw=114,g=7,n=old.length,rh=n===1?124:n===2?(H-g)/2:(H-2*g)/3,sl=yy=>x+sw+7-14*(yy-y)/H;   /* sl：斜的分界 */
+  const sw=tl?138:114,g=7,n=old.length,rh=n===1?(tl?150:124):n===2?(H-g)/2:(H-2*g)/3,sl=yy=>x+sw+7-14*(yy-y)/H;   /* sl：斜的分界 */
   old.forEach((o,m)=>{const a=y+m*(rh+g),b=a+rh;panCell(cell(c,o),[[x,a],[sl(a),a],[sl(b),b],[x,b]],1,o)});
   panCell(cell(c,k),[[sl(y)+g,y],[x+w,y],[x+w,y+bh],[sl(y+bh)+g,y+bh]],e,k);
   if(!curO)waitNote(x+w/2+55,y+bh/2);
@@ -1257,7 +1302,7 @@ function idOf(c){
   const v=(10-idSum(L+d+'0')%10)%10;return L+d+(v+1+h%9)%10;   /* 檢查碼刻意錯開，真的號碼一定算得過 */
 }
 function idVar(s,p){const a=s.split('');if(p.length===2){const t=a[p[0]];a[p[0]]=a[p[1]];a[p[1]]=t}else a[p[0]]=String((+a[p[0]]+5)%10);return a.join('')}
-function row(k,label,v,cls=''){return `<div class="row f" data-k="${k}" data-v="${esc(v)}"><span class="k">${label}</span><span class="v ${cls}">${esc(v)}</span></div>`}
+function row(k,label,v,cls=''){return `<div class="row f" data-k="${k}" data-v="${esc(v)}"><span class="k">${label}</span><span class="v ${cls}${v.length>6&&(k==='site'||k==='cross')?' lg':''}">${esc(v)}</span></div>`}
 function renderDocs(){
   const c=cur(),dd=DAYS[day].date;
   const sysName=c.sysName||c.name,sysNo=c.sysNoX||c.no,id0=idOf(c),idX=c.idv?idVar(id0,c.idv):id0,idno=c.idOnCard?idX:id0,sysId=c.idOnCard?id0:idX;
@@ -1391,7 +1436,7 @@ function loadCase(){
   tut=(day===0&&ci===0&&!tutDone)?0:-1;coachShow();patUI();goalUI();
 }
 function setActs(mode){
-  const A=$('#acts');
+  const A=$('#acts'),was=A.className;
   if(mode==='doc')A.innerHTML=`<button class="give" data-a="give">給藥<span class="mh">（當面服用）</span><kbd>1</kbd></button><button class="deny" data-a="no">不給藥<kbd>2</kbd></button>`;
   else if(mode==='sw'){
     /* 觀察吞服。第 1 晚：一次一顆主要按鈕（下一個指令）。第 2、3 晚：三個指令一起列出、一樣大，不提示下一步；
@@ -1410,13 +1455,29 @@ function setActs(mode){
     A.innerHTML=`<div class="disp"><span class="dl">給藥機</span><span class="dv"><b>${v}</b> mg</span><span class="dp">處方 ${c.dose} mg</span></div>`
       +`<button class="give main" data-a="dok">確認 ${v} mg<kbd>1</kbd></button><button class="ghost" data-a="d:-"${v<=DMIN?' disabled':''}>−5 mg<kbd>2</kbd></button><button class="ghost" data-a="d:+"${v>=DMAX?' disabled':''}>＋5 mg<kbd>3</kbd></button>`}
   else if(mode==='say'){const S=SAY[sayO.why];A.innerHTML='<p class="ask">怎麼跟病人說？</p>'+sayO.order.map((k,i)=>`<button class="ghost" data-a="s:${i}">「${S[k]}」<kbd>${i+1}</kbd></button>`).join('')}
-  else if(mode==='rsn'){const rs=reasons();A.innerHTML=rs.map((r,i)=>`<button class="deny" data-a="r:${r.id}">${r.t}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="back">先不要，回去再看看<kbd>${(rs.length+1)%10}</kbd></button>`}
+  else if(mode==='rsn'){const rs=reasons();A.innerHTML='<p class="ask">不給藥的理由是哪一條？</p>'+rs.map((r,i)=>`<button class="deny" data-a="r:${r.id}">${r.t}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="back">先不要，回去再看看<kbd>${(rs.length+1)%10}</kbd></button>`}
   else if(mode==='hd'){const h=W.hd;A.innerHTML='<p class="ask">接下來怎麼處理？</p>'+h.order.map((k,i)=>`<button class="ghost" data-a="h:${i}">${HOPT[k](h.a)}<kbd>${i+1}</kbd></button>`).join('')}
-  else{const c=cur();A.innerHTML=STOPR.map((r,i)=>`<button class="${r[2]}" data-a="w:${r[0]}"${r[0]==='own'&&!drinkOn(c)?' disabled':''}>${r[1]}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="none">看錯了，繼續<kbd>${STOPR.length+1}</kbd></button>`}   /* 窗口前沒有飲料，就不能選「吐進自己的飲料」 */
+  else{const c=cur();A.innerHTML='<p class="ask">你看到什麼？</p>'+STOPR.map((r,i)=>`<button class="${r[2]}" data-a="w:${r[0]}"${r[0]==='own'&&!drinkOn(c)?' disabled':''}>${r[1]}<kbd>${i+1}</kbd></button>`).join('')+`<button class="ghost" data-a="none">看錯了，繼續<kbd>${STOPR.length+1}</kbd></button>`}   /* 窗口前沒有飲料，就不能選「吐進自己的飲料」 */
   A.className='acts'+(mode==='doc'?' doc2':' '+(mode==='rsn'?'why':mode==='hd'?'say':mode))+(mode==='sw'&&quiet()?' swf':'');document.body.classList.toggle('swmode',mode!=='doc');document.body.classList.toggle('dmode',mode==='dose');
-  A.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.a));
+  if(A.className!==was)actsAt=performance.now();
+  /* 手機的按鈕都在同一個位置：剛換一組按鈕的 0.25 秒內不收，連點兩下才不會誤按到下一步 */
+  A.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(phoneP()&&performance.now()-actsAt<250)return;act(b.dataset.a)});
+  if(phase==='swallow')sceneFit();
 }
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
+let actsAt=0;
+/* 手機直立的觀察吞服：扣掉其他東西後，剩下的高度都給畫面（640×TH，最多 540；280＝原本的高度） */
+let TH=280;
+function sceneFit(){if(!phoneP()){TH=280;return}
+  const h=x=>{const e=$(x);return e&&e.offsetParent?e.offsetHeight:0},co=$('#coach').classList.contains('show')?h('#coach')+6:0;
+  const free=innerHeight-h('header')-co-Math.max(58,h('#bubble'))-h('#acts')-40;
+  TH=Math.max(280,Math.min(540,2*Math.floor(free/cv.clientWidth*320)))}
+function sceneSize(c){const h=phoneP()&&pageOn(c)?TH:280;if(cv.height===h*2)return;
+  cv.height=h*2;cx.setTransform(2,0,0,2,0,0);cv.style.aspectRatio='640/'+h;document.body.classList.toggle('tall',h>280)}
+addEventListener('resize',()=>{if(phase==='swallow')sceneFit()});
+const phoneP=()=>matchMedia('(max-width:600px) and (orientation:portrait)').matches;
+/* 手機直立核對時：提示放在窗口櫃台的位置，不蓋住下面的欄位；其他時候在按鈕上方（CSS） */
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');e.style.bottom=e.style.top='';
+  if(phoneP()&&!document.body.classList.contains('swmode'))e.style.bottom=Math.round($('.tools').getBoundingClientRect().bottom-cv.getBoundingClientRect().bottom+3)+'px';clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
 function stamp(kind){
   const s=$('#stamp');s.className='stamp px '+kind;s.textContent=kind==='give'?'給藥':'不給藥';void s.offsetWidth;s.classList.add('on');
   freezeUntil=performance.now()+(reduce?0:90);sfx.stamp();
@@ -1439,7 +1500,7 @@ function act(a){
     if(a!=='give'&&a!=='no')return;
     if(tut>=0&&tut<COACH.length-1){toast('先照教學提示完成核對，再按決定。');return}
     if(tut>=0){tut=-1;tutDone=true;coachShow()}
-    if(a!=='give'){pend=a;setActs('rsn');toast('不給藥的理由是哪一條？');return}
+    if(a!=='give'){pend=a;setActs('rsn');if(compact())$('#toast').classList.remove('show');else toast('不給藥的理由是哪一條？');return}
     return decide(a,null,c,st);
   }
   if(phase==='say')return sayAct(a,c,st);
@@ -1573,7 +1634,7 @@ const drinkOn=c=>!!(c&&c.drink&&!c.away);
 const DRINKMISS='請他收起沒蓋好的飲料';
 /* 點到的是不是那杯飲料（範圍放寬一點，手機也點得到） */
 function drinkHit(e){const c=cur();if(!drinkOn(c)||walkT<.55)return false;
-  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*640,y=(e.clientY-r.top)/r.height*280,q=drinkPos();
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*640,y=(e.clientY-r.top)/r.height*cv.height/2,q=drinkPos();
   return x>=q[0]-14&&x<=q[0]+36&&y>=q[1]-22&&y<=Math.min(q[1]+34,228)}
 function drinkAsk(){
   const c=cur();if(!drinkOn(c))return;c.away=1;coachEvent('drink');

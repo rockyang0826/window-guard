@@ -155,15 +155,17 @@ def desktop(p):
 
 def mobile(p):
     dev = p.devices['iPhone 13']
-    for tag, kw in [('直立', dev), ('橫放', dict(dev, viewport={'width': 844, 'height': 390})), ('SE', p.devices['iPhone SE'])]:
+    for tag, kw in [('直立', dev), ('橫放', dict(dev, viewport={'width': 844, 'height': 390})), ('SE', p.devices['iPhone SE']), ('SE2', dict(dev, viewport={'width': 375, 'height': 553})), ('12mini', dict(dev, viewport={'width': 375, 'height': 629})), ('大', dict(dev, viewport={'width': 430, 'height': 739}))]:
         b = p.chromium.launch(); ctx = b.new_context(**kw); pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(900)
         pg.tap('#go'); pg.wait_for_timeout(900)
         pg.tap('#scene'); pg.wait_for_timeout(1000)                     # 點病人：請她說姓名
-        pg.tap('#tabs [data-t="0"]'); pg.tap('#ph')
+        tab = lambda i: pg.tap(f'#tabs [data-t="{i}"]') if pg.is_visible('#tabs') else None   # 夠高的手機證件和系統同一頁，沒有頁籤
+        if tag == '直立' and pg.is_visible('#tabs'): fail.append('手機直立應該證件和系統同一頁')
+        tab(0); pg.tap('#ph')
         pg.tap('.doc.idc .row[data-k=name]'); pg.tap('.doc.idc .row[data-k=idno]')
-        pg.tap('#tabs [data-t="1"]'); pg.tap('.doc.sys .row[data-k=valid]'); pg.tap('.doc.sys .row[data-k=today]'); pg.wait_for_timeout(80)
+        tab(1); pg.tap('.doc.sys .row[data-k=valid]'); pg.tap('.doc.sys .row[data-k=today]'); pg.wait_for_timeout(80)
         if pg.evaluate('window.__wg().tut') != 4: fail.append(f'手機 {tag} 教學沒有走到「請她收起飲料」那一步')
         pg.screenshot(path=str(SHOTS / f'phone_{tag}_drink.png'))
         put_drink(pg, tap=True)                                          # 點飲料：請她收起來
@@ -183,6 +185,11 @@ def mobile(p):
         # 第 3 晚不給藥的理由最多（9 條＋回去），也要一個畫面放得下
         pg.evaluate('__start(2)'); pg.wait_for_timeout(300)
         if pg.is_visible('#ov.show'): pg.tap('#cl'); pg.wait_for_timeout(200)
+        # 欄位的字不可以被切掉（跨區核准的到期日最長）
+        cut = pg.evaluate("(()=>{__setc('cross','核准已到期（115/11/30）');__setc('site','他院：示範醫院');__setc('today','17:12 已服藥');__docs();const R=e=>e.getBoundingClientRect();return [...document.querySelectorAll('#docs .doc')].filter(d=>d.offsetParent).flatMap(d=>[...d.querySelectorAll('.v')].filter(v=>v.offsetParent&&(R(v).right>R(d).right-2||R(v).left<R(v.previousElementSibling).right-1||v.scrollWidth>v.clientWidth+1)).map(v=>v.textContent))})()")
+        tab(1); pg.wait_for_timeout(100)
+        cut += pg.evaluate("(()=>{const R=e=>e.getBoundingClientRect();return [...document.querySelectorAll('#docs .doc')].filter(d=>d.offsetParent).flatMap(d=>[...d.querySelectorAll('.v')].filter(v=>v.offsetParent&&(R(v).right>R(d).right-2||R(v).left<R(v.previousElementSibling).right-1||R(v).height>R(v.parentElement).height+3||(!v.classList.contains('lg')&&R(v).height>24))).map(v=>v.textContent))})()")
+        if cut: fail.append(f'手機 {tag} 欄位的字被切掉或重疊：{cut}')
         pg.tap('#acts button[data-a="no"]'); pg.wait_for_timeout(300)
         pg.screenshot(path=str(SHOTS / f'phone_{tag}_why3.png'))
         if pg.locator('#acts button[data-a^="r:"]').count() != 9: fail.append(f'手機 {tag} 第 3 晚理由不是 9 條')
@@ -193,7 +200,7 @@ def mobile(p):
         pg.evaluate('__start(1)'); pg.wait_for_timeout(300)
         if pg.is_visible('#ov.show'): pg.tap('#cl'); pg.wait_for_timeout(200)
         pg.evaluate("__only('陳志豪')"); pg.wait_for_timeout(300)
-        pg.tap('#acts button[data-a="no"]'); pg.wait_for_timeout(150); pg.tap('#acts button[data-a="r:R6"]'); pg.wait_for_timeout(400)
+        pg.tap('#acts button[data-a="no"]'); pg.wait_for_timeout(350); pg.tap('#acts button[data-a="r:R6"]'); pg.wait_for_timeout(400)
         pg.screenshot(path=str(SHOTS / f'phone_{tag}_say.png'))
         h2 = pg.evaluate('document.documentElement.scrollHeight')
         if pg.locator('#acts button[data-a^="s:"]').count() != 3: fail.append(f'手機 {tag} 沒有出現三種說法')
@@ -208,7 +215,7 @@ def mobile(p):
         if pg.locator('#acts.swf button').count() != 6: fail.append(f'手機 {tag} 第 2 晚觀察吞服沒有一起列出指令')
         if h3 > vh: fail.append(f'手機 {tag} 第 2 晚觀察吞服頁面高度 {h3} 超出畫面 {vh}')
         # 喊停 → 接下來怎麼處理（三選一）也要放得下；第 2 晚喊得對不對都會出現
-        pg.tap('#acts button[data-a="stop"]'); pg.wait_for_timeout(150); pg.tap('#acts button[data-a="w:rinse"]'); pg.wait_for_timeout(400)
+        pg.tap('#acts button[data-a="stop"]'); pg.wait_for_timeout(350); pg.tap('#acts button[data-a="w:rinse"]'); pg.wait_for_timeout(400)
         pg.screenshot(path=str(SHOTS / f'phone_{tag}_handle.png'))
         h4 = pg.evaluate('document.documentElement.scrollHeight')
         if pg.locator('#acts button[data-a^="h:"]').count() != 3: fail.append(f'手機 {tag} 喊停後沒有出現三種處理方式')
