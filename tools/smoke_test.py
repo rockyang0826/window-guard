@@ -27,7 +27,8 @@ def put_drink(pg, tap=False):
     st = pg.evaluate('window.__wg()'); d = st.get('drink')
     if not d or d['k'] != 'open': return
     box = pg.locator('#scene').bounding_box(); x, y = d['xy']
-    px, py = box['x'] + box['width'] * (x + 11) / 640, box['y'] + box['height'] * (y + 6) / 280
+    x0, y0, w = d['crop']; k = box['width'] / w   # 手機直立只畫窗口中間那一塊
+    px, py = box['x'] + (x + 11 - x0) * k, box['y'] + (y + 6 - y0) * k
     if tap: pg.touchscreen.tap(px, py)
     else: pg.mouse.click(px, py)
     pg.wait_for_timeout(300)

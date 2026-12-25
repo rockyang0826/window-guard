@@ -244,7 +244,7 @@ if __name__ == '__main__':
             ImageEnhance.Brightness(im.crop((0, round(top), W, round(top + hb))).resize((1280, 444), Image.LANCZOS)).enhance(.84).save(OUT / 'w_bg.webp', quality=92, method=6)
             im.crop((0, round(y * H), W, round(y * H + W * 63 / 640))).resize((1280, 126), Image.LANCZOS).save(OUT / 'w_counter.webp', quality=92, method=6)
         elif n == 'S_prop':
-            for i, (k, h) in enumerate([('dispenser', 528), ('boba_closed', 176), ('boba_open', 132), ('papercup', 148)]):
+            for i, (k, h) in enumerate([('dispenser', 528), ('boba_closed', 308), ('boba_open', 232), ('papercup', 148)]):
                 q = key(im.crop((im.width * i // 4, 0, im.width * (i + 1) // 4, im.height)), True); q = q.crop(Image.fromarray((np.asarray(q)[..., 3] > 40).astype('uint8') * 255).getbbox())
                 q = q.resize((max(1, round(q.width * h / q.height)), h), Image.LANCZOS)
                 if k != 'dispenser':   # 加一圈深色描邊，和人物的線條一致
