@@ -803,8 +803,20 @@ const pick1=a=>a[Math.floor(Math.random()*a.length)];
 /* 12/25 起漫畫版是唯一的正式版（原本的動畫版在 git 標記「動畫版-最後版」）。舊連結的 ?art= 參數不再有作用 */
 document.documentElement.classList.add('hq');
 const NIGHT=+((/[?&]night=([123])\b/.exec(location.search)||[])[1]||1);   /* ?night=2 直接從第 2 晚開始（略過教學） */
+/* 每晚只抽一部分病人（12/25 使用者要求縮短時間；不必每種狀況都出現）：[該給藥幾位, 不給藥幾位]，加上固定的一位＝5／6／6 位。
+   固定：第 1 晚林小晴（教學）、第 2 晚陳志豪（震撼教育，shock）、第 3 晚要求改劑量的那位（R11）。
+   第 3 晚的張雅婷會提到「有人拿我的證件來」，這次第 1 晚真的出現過冒用者才抽得到她（metFake） */
+const DRAW=[[1,3],[2,3],[2,3]];let metFake=false;
+function drawCases(d){
+  const all=DAYS[d].cases.map(x=>Array.isArray(x)?pick1(x):x),fixed=(c,i)=>d===0?i===0:!!c.shock||c.rule==='R11';
+  const pool=all.map((c,i)=>({c,i})).filter(o=>!(d===2&&o.c.lk==='yating'&&!metFake));
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const fx=pool.filter(o=>fixed(o.c,o.i)),rest=pool.filter(o=>!fixed(o.c,o.i)),g=rest.filter(o=>o.c.ans==='give').slice(0,DRAW[d][0]),n=rest.filter(o=>o.c.ans!=='give').slice(0,DRAW[d][1]);
+  const out=fx.concat(g,n).sort((a,b)=>a.i-b.i).map(o=>o.c);
+  if(d===0)metFake=out.some(c=>c.lk==='fake');
+  return out}
 function buildDay(d){
-  const list=clone(DAYS[d].cases.map(x=>Array.isArray(x)?pick1(x):x));
+  const list=clone(drawCases(d));
   for(const c of list){
     c.hasty=HASTY.includes(c.name);
     if(c.idv&&Math.random()<.5)c.idOnCard=1;   /* 不一致的證號有時在證件、有時在系統 */
@@ -818,13 +830,13 @@ function buildDay(d){
    /* 每位病人最多一個問題（115/12/16 使用者要求）：要求改劑量的病人（R11）不放破綻、也不帶沒蓋好的飲料 */
    const g=sh(list.filter(c=>c.ans==='give'&&!tu(c)&&c.rule!=='R11'&&c.drink!=='open'));   /* 資料裡就帶著沒蓋好飲料的（林小晴）也不放破綻 */
    const A=sh(d===0?['rinse','cheek','own']:['rinse','cheek','left','own']),D=sh(['cough','scratch','glance','yawn']);
-   const na=[1,2,2][d],nd=[0,1,2][d];
+   const na=1,nd=d>0&&Math.random()<.7?1:0;   /* 藏藥的每晚一位：該給藥的人只剩兩三位，再多就變成人人都有問題，不用觀察也猜得到 */
    for(let i=0;i<na&&i<g.length;i++){g[i].anom=A[i];if(A[i]==='own')g[i].drink='open'}   /* 想把藥吐進飲料的人，一定帶著沒蓋好的飲料 */
    /* 誘餌只放在沒有破綻的人身上（同一人又有破綻又有誘餌，會互相矛盾） */
    const tg=g.slice(na);for(let i=0;i<nd;i++){const t=tg[i];if(t)t.decoy=D[i]}
-   /* 其他人也有帶飲料的：第 1 晚一杯蓋好的；第 2、3 晚再加一杯沒蓋好的（他不一定想藏藥，但一樣要請他收起來） */
+   /* 其他人也有帶飲料的：第 1 晚一杯蓋好的；第 2、3 晚一半的機會再加一杯沒蓋好的（他不一定想藏藥，但一樣要請他收起來） */
    const free=c=>!c.anom&&!c.drink&&!tu(c)&&c.rule!=='R11';
-   if(d>0){const o=sh(list.filter(c=>free(c)&&c.ans==='give'));if(o[0])o[0].drink='open'}   /* 沒蓋好的飲料要處理，只給沒有其他問題的給藥病人 */
+   if(d>0&&Math.random()<.5){const o=sh(list.filter(c=>free(c)&&c.ans==='give'));if(o[0])o[0].drink='open'}   /* 沒蓋好的飲料要處理，只給沒有其他問題的給藥病人 */
    {const o=sh(list.filter(free));if(o[0])o[0].drink='closed'}}
   const first=d===0&&!tutDone?list.shift():null;
   for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
@@ -1808,7 +1820,7 @@ function rulesHtml(upto,mark){return '<ol>'+RULES.filter(r=>r.day<=upto).map(r=>
 function startDay(d){
   day=d;ci=0;dayT=0;back=0;cases=buildDay(d);tries[d]++;
   snap={score,cp,slips:slips.length};
-  dayStats[day]={ok:0,bad:0,cp:0,proc:0,safe:0,swallow:0,blocked:[],rows:[],fs:[]};
+  dayStats[day]={cases:cases.slice(),ok:0,bad:0,cp:0,proc:0,safe:0,swallow:0,blocked:[],rows:[],fs:[]};
   renderNotes();hide();loadCase();
   if(d>0){if(compact())notesPanel();else toast(`第 ${d+1} 晚：新增 ${RULES.filter(r=>r.day===d+1).length} 條規則，看右側便條。${d===1?'從今晚起核對只並排列出兩邊，不判斷對錯；觀察吞服的指令也要自己下。結果下班才揭曉。':''}`)}
 }
@@ -1922,7 +1934,8 @@ function epilogueHtml(){
   return `<h3 class="px">三個月後……</h3><ol class="rev epi">${items.map((x,i)=>`<li style="--d:${(i*.45).toFixed(2)}s" class="${x.ok?'o':'x'}">${esc(x.t)}</li>`).join('')}</ol>`;
 }
 function final(auditOk){
-  const max=DAYS.reduce((s,d,i)=>s+d.cases.length*10+d.cases.map(x=>Array.isArray(x)?x[0]:x).filter(c=>c.clue&&c.clue!=='look').length*2+[5,10,10][i]+10,0)+10;
+  /* 滿分依實際抽到的病人算（每人抽到的不同）：每位 10、找到關鍵證據 +2、抓到藏藥 +5、每晚目標 +10、盤點 +10 */
+  const max=dayStats.reduce((s,d)=>d?s+d.cases.length*10+d.cases.filter(c=>c.clue&&c.clue!=='look').length*2+d.cases.filter(c=>c.anom).length*5+10:s,0)+10;
   const pct=Math.round(score/max*100);
   const title=pct>=90&&cp===0?'窗口守門人':pct>=75?'可靠的窗口藥師':pct>=50?'努力中的見習藥師':'需要再跟一次班';
   const rc={};slips.forEach(s=>{if(s.rule&&!s.say)rc[s.rule]=(rc[s.rule]||0)+1});

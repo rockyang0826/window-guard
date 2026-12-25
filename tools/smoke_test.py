@@ -56,7 +56,7 @@ def watch(pg, lazy=False):
             pg.click(f'#acts button[data-a="h:{st["hd"].index("ok")}"]'); pg.wait_for_timeout(200); continue
         if lazy and st['ready']:
             pg.click('#acts button[data-a="ok"]'); pg.wait_for_timeout(200); return
-        if st['occ'] and not st['res'] and not st['paused'] and st['anom'] in ('own', 'rinse', 'left'):
+        if not lazy and st['occ'] and not st['res'] and not st['paused'] and st['anom'] in ('own', 'rinse', 'left'):
             pg.click('#acts button[data-a="stop"]'); pg.wait_for_timeout(80)
             pg.click(f'#acts button[data-a="w:{st["anom"]}"]'); pg.wait_for_timeout(200); continue
         if st['ready'] and not st['paused']:
@@ -258,7 +258,7 @@ def lazy(p):
     if not shock_card: fail.append('偷懶玩家沒追問就給震撼病例藥，卻沒有出現「隔天早上」')
     if '流程漏核 0' in code: fail.append(f'偷懶玩家沒有任何流程漏核：{code}')
     if '藥物流出 0' in code: fail.append(f'偷懶玩家喝完就放行，卻沒有藥物流出：{code}')
-    if n_slip < 10: fail.append(f'偷懶玩家的稽核單太少：{n_slip}')
+    if n_slip < 6: fail.append(f'偷懶玩家的稽核單太少：{n_slip}')
     if errs: fail.append(f'偷懶玩家錯誤：{errs}')
     b.close()
 
@@ -285,8 +285,11 @@ def scenario(p):
     def open_(): ready(); pg.click('#acts button[data-a="open"]'); pg.wait_for_timeout(250)
     def release(): ready(); pg.click('#acts button[data-a="ok"]'); pg.wait_for_selector('#ov.show', timeout=6000)   # 只有一位病人：放行後就下班
     def setup(anom, drink=None, put=True, d=1, name='何柏宇'):
-        pg.evaluate(f'__start({d})'); pg.wait_for_timeout(300)
-        pg.evaluate(f"__only('{name}')"); pg.wait_for_timeout(300)
+        for _ in range(60):            # 病人是隨機抽的：抽到他為止
+            pg.evaluate(f'__start({d})'); pg.wait_for_timeout(120)
+            if pg.evaluate(f"__only('{name}')"): break
+        else: fail.append(f'情境：抽不到 {name}')
+        pg.wait_for_timeout(300)
         pg.evaluate(f"__setc('anom',{json.dumps(anom)});__setc('decoy',null);__setc('drink',{json.dumps(drink)});__setc('away',0)")
         pg.wait_for_timeout(700); do_checks(pg, pg.click, put)
         n0 = len(pg.evaluate('__rows()')['slips'])                     # 蓋章前的稽核單張數（蓋章時的流程漏核也要算進來）
@@ -321,7 +324,7 @@ def scenario(p):
     check('第 1 晚喊錯', n, lambda r, s: r['watch'] == 'clean' and r['fs'] == 1 and not s)
     # 不給藥：發現一個問題就可以停，只要求有問題的那一欄看過
     def refuse(d, names, clicks, why):
-        for _ in range(20):            # 每晚每個位置隨機抽一位：抽到名單裡的人為止
+        for _ in range(60):            # 每晚每個位置隨機抽一位：抽到名單裡的人為止
             pg.evaluate(f'__start({d})'); pg.wait_for_timeout(200)
             if pg.evaluate(f"__only({','.join(repr(x) for x in names)})"): break
         else: fail.append(f'情境：抽不到 {names}')
@@ -346,13 +349,21 @@ def scenario(p):
     n = refuse(1, ['劉家銘', '方俊傑'], ID, 'R5')
     check2('不給藥：酒醉看外觀，核對身分就好', n, lambda r, s: not r['miss'] and not s)
     # 每位病人最多一個問題：規則問題（含要求改劑量）、觀察破綻、沒蓋好的飲料不會疊在同一位（吐進飲料的人本來就帶著飲料）
-    bad = set()
-    for d in range(3):
-        for _ in range(30):
-            pg.evaluate(f'__start({d})')
-            for c in pg.evaluate('__cases()'):
+    # 每晚人數 5／6／6；固定的那位一定在；藏藥的剛好一位、而且一定有另一位該給藥的人沒藏藥；沒遇過冒用者就不會遇到張雅婷本人
+    bad = set(); odd = set()
+    for d in [0, 1, 2] * 60:
+        for _ in range(1):
+            pg.evaluate(f'__start({d})'); L = pg.evaluate('__cases()'); nm = [c['name'] for c in L]; giv = [c for c in L if c['ans'] == 'give']
+            if d == 0: fake = '張雅婷' in nm
+            if len(L) != [5, 6, 6][d]: odd.add((d + 1, '人數', len(L)))
+            if not [('林小晴' in nm), ('陳志豪' in nm), any(c['rule'] == 'R11' for c in L)][d]: odd.add((d + 1, '固定病例不見了'))
+            if sum(bool(c['anom']) for c in L) != 1 or sum(not c['anom'] for c in giv) < 1: odd.add((d + 1, '藏藥人數'))
+            if d == 2 and '張雅婷' in nm and not fake: odd.add('沒有冒用者卻遇到張雅婷本人')
+            for c in L:
                 k = (1 if c['rule'] else 0) + (1 if c['anom'] else 0) + (1 if c['drink'] == 'open' and c['anom'] != 'own' else 0)
                 if k > 1: bad.add((d + 1, c['name'], c['rule'], c['anom'], c['drink']))
+    if odd: fail.append(f'抽病人不對：{odd}')
+    print('每晚人數與固定病例：', '對' if not odd else odd)
     if bad: fail.append(f'有病人同時有兩個以上的問題：{sorted(bad)}')
     print('每位病人最多一個問題：', '是' if not bad else bad)
     if errs: fail.append(f'情境錯誤：{errs}')
