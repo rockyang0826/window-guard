@@ -6,6 +6,7 @@
 ## 檔案
 - `index.html`：遊戲本體。HTML、CSS、JavaScript、嵌入的音效全在這一個檔案裡，**維持單檔**，不要拆成多個檔案，也不要加建置流程。
 - `tools/smoke_test.py`：自動試玩測試。每次改完都要跑。`python tools/smoke_test.py lazy` 是偷懶玩家（不核對、亂選），確認稽核單和「隔天早上」會出現，動到判分時跑。
+- `tools/patience_test.py 晚(0-2) [idle]`：模擬慢手新手連續做兩位，確認不會被氣走；加 `idle` 確認放著不管仍會氣走。動到 `PAT`、`TGT` 時三晚都要跑（每晚約 2–3 分鐘，可同時跑）。
 - `tools/load_test.py`：載入測試，`speed`（三種網速）、`slow`（圖還沒到就給藥）、`cut`（下載中斷）、`noavif`（舊瀏覽器）。動到圖片、載入順序時四種都要跑。
 - `HANDOFF.md`：移交清單（現況、程式地圖、待辦、待確認事項）。
 - `tools/make_sfx.py`：重新產生四個預製音效（等一下、抓到了、欸、鐘聲），前三個會疊上台灣中文人聲。改完要寫回遊戲：`python tools/make_sfx.py --embed`（需 numpy、edge-tts、ffmpeg；試聽檔在 `tools/build/`，不要提交）。**動音效前先讀 `HANDOFF.md` 的「聲音設計方向」**。
